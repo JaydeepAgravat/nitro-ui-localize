@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Generated Nitro bindings: NitroUI regenerates them in each app
+**/nitrogen/generated/
+.nitro/
+
+# Swift / Xcode
+.build/
+.swiftpm/
+**/xcuserdata/
+DerivedData/
+
+# Android
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+**/build/
+
+# Packaging and tooling
+*.tgz
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
