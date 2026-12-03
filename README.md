@@ -72,7 +72,7 @@ All getters are synchronous.
 
 ## Why not just `Intl`?
 
-NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** dates, numbers and currencies. It can't tell you the user's **settings**. Measured on iOS 26.5 and Android 15 with NitroUI 0.3.0:
+NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** dates, numbers and currencies. It can't tell you the user's **settings**. Measured on an iOS 26.5 **simulator** and an Android 15 emulator with NitroUI 0.3.0. The iOS rows are not yet confirmed on a physical iPhone:
 
 | Need | `Intl` | nitro-ui-localize |
 |---|---|---|

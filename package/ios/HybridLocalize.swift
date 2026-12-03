@@ -185,7 +185,8 @@ enum LocalizeValues {
 
   static func temperatureUnit() -> TemperatureUnit {
     // Settings > General > Language & Region > Temperature writes this global default.
-    // Neither Locale.current nor MeasurementFormatter applies it (tested on iOS 26.5).
+    // On a real iPhone MeasurementFormatter follows it too. The simulator does not,
+    // so the default is read first to keep both the same.
     switch UserDefaults.standard.string(forKey: "AppleTemperatureUnit") {
     case "Celsius": return .celsius
     case "Fahrenheit": return .fahrenheit
