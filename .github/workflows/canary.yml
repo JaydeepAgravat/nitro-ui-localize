@@ -1,0 +1,22 @@
+name: Canary
+
+# Once a week, checks the spec and the JS against the newest Nitro alpha nightly.
+# It only goes red. Bump the pinned versions in package.json when a break is real.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  latest-nitro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun add -d nitro-core@alpha-nightly nitrogen@alpha-nightly
+      - run: bun run typecheck
+      - run: bun run test

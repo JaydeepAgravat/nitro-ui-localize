@@ -4,7 +4,7 @@ The user's languages, region, currencies, time zone, 12/24h clock, units and fir
 
 Function names follow [`react-native-localize`](https://github.com/zoontek/react-native-localize), so an i18next or Lingui setup moves over by changing the import.
 
-> **Status: 0.x.** Tested on NitroUI 0.3.0 with an iOS 26.5 simulator and Android 15 and 17 emulators.
+> **Status: 0.x.** Tested on NitroUI 0.3.0 with an iOS 26.5 simulator and Android 11, 15 and 17 emulators. Not yet on physical devices.
 
 ## Install
 
@@ -43,6 +43,23 @@ function Price({ amount }: { amount: number }) {
 }
 ```
 
+## With i18next
+
+NitroUI's Hermes has no `Intl.PluralRules`, which i18next needs for plurals. Load the FormatJS polyfill and the plural data for your languages before `i18next.init`:
+
+```ts
+import '@formatjs/intl-pluralrules/polyfill-force.js'
+import '@formatjs/intl-pluralrules/locale-data/en.js'
+import '@formatjs/intl-pluralrules/locale-data/ar.js'
+import i18next from 'i18next'
+import { findBestLanguageTag } from 'nitro-ui-localize'
+
+await i18next.init({ lng: findBestLanguageTag(['en', 'ar'])?.languageTag ?? 'en', resources })
+i18next.t('items', { count: 3 }) // Arabic "few" form
+```
+
+The example app's `__tests__/i18next.harness.ts` runs this recipe on both platforms, and fails once NitroUI ships `Intl.PluralRules`.
+
 ## API
 
 All getters are synchronous.
@@ -65,6 +82,8 @@ All getters are synchronous.
 | `usesAutoTimeZone()` | Android only, `undefined` on iOS | `true` |
 | `findBestLanguageTag(tags)` | First of your tags that matches the user's languages, in the user's order | `{ languageTag: 'hi', isRTL: false }` |
 | `openAppLanguageSettings()` | Opens the system page for this app's language | `Promise<void>` |
+| `getAppLanguage()` | The language set for this app only, `undefined` when it follows the system. Android 13+ | `'de-DE'` |
+| `setAppLanguage(tag)` | Sets this app's language, `undefined` to follow the system. Android 13+, rejects elsewhere | `Promise<void>` |
 | `addChangeListener(fn)` | Calls `fn` when any setting above changes | `{ remove() }` |
 | `useLocalize()` | The API, re-rendering on change | |
 
@@ -82,7 +101,7 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 | Temperature unit, first weekday preferences | ❌ no `Intl.Locale`, no week info | ✅ |
 | Text direction of the app | ❌ | ✅ |
 | Know when a setting changes | ❌ | ✅ `addChangeListener` |
-| Time zone changed while running | ⚠️ zone name updates, but `Date` keeps the old offset until relaunch | ✅ change event with the new zone |
+| Know that the time zone changed while running | ❌ no event, you would have to poll | ✅ change event with the new zone |
 
 `Intl.PluralRules`, `RelativeTimeFormat`, `ListFormat` and `DisplayNames` are also missing on both platforms, so i18next plurals need a polyfill such as `@formatjs/intl-pluralrules`.
 
@@ -90,13 +109,21 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 
 | | iOS | Android |
 |---|---|---|
-| Getters | ✅ tested on iOS 26.5 | ✅ tested on API 35 and 37 |
+| Getters | ✅ tested on iOS 26.5 | ✅ tested on API 30, 35 and 37 |
 | 24-hour, temperature, first weekday preferences | ✅ (Settings > Language & Region) | ✅ (24-hour switch; `-u-mu-`, `-u-fw-` regional preferences) |
 | `usesAutoDateAndTime`, `usesAutoTimeZone` | `undefined` | ✅ |
 | `openAppLanguageSettings` | Opens the app's Settings page | ✅ (rejects before Android 13) |
-| Change listener | ✅ region and unit changes while running. Changing the language restarts an iOS app | ✅ time zone, 24h, language, per-app language |
+| `setAppLanguage`, `getAppLanguage` | Rejects, `undefined` | ✅ Android 13+, live. Rejects before 13 |
+| Change listener | ✅ region and unit changes while running (checked by hand on the simulator). Changing the language restarts an iOS app | ✅ time zone, 24h, per-app language, tested automatically |
 
-Minimum iOS 16. Not yet tested: physical devices, iOS 16–18, Android 8–14 and 16.
+Minimum iOS 16, Android 8. Not yet tested: physical devices, iOS 16–18, Android 8–10, 12–14 and 16.
+
+### Tested versions
+
+| nitro-ui-localize | NitroUI | nitro-core | iOS (simulator) | Android (emulator) | Date |
+|---|---|---|---|---|---|
+| 0.2.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-03 |
+| 0.1.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 15, 17 | 2026-12-02 |
 
 ## Per-app language
 
@@ -104,6 +131,22 @@ Both platforms only offer a per-app language when the app declares its languages
 
 - **iOS:** list them in `CFBundleLocalizations` in `Info.plist` (two or more).
 - **Android 13+:** add `res/xml/locales_config.xml` and `android:localeConfig="@xml/locales_config"` on `<application>`.
+
+To offer an in-app language picker:
+
+```ts
+import { getAppLanguage, openAppLanguageSettings, setAppLanguage } from 'nitro-ui-localize'
+
+async function chooseLanguage(tag: string | undefined) {
+  try {
+    await setAppLanguage(tag) // Android 13+: live, the system's per-app page shows the same value
+  } catch {
+    await openAppLanguageSettings() // iOS and older Android: the user picks it in system settings
+  }
+}
+```
+
+`setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. iOS has no API to set an app's language, so it always rejects. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on those platforms.
 
 ## What this library does not do
 
@@ -113,11 +156,11 @@ Both platforms only offer a per-app language when the app declares its languages
 | Format dates, numbers, currencies | `Intl` |
 | RTL layout (`start`/`end`, mirroring) | NitroUI core ([#879](https://github.com/margelo/nitro-ui/issues/879)) |
 | Save the chosen language | `nitro-mmkv` |
-| Change the app language from code | Not yet. `openAppLanguageSettings()` sends the user to the system page |
+| Change the app language from code on iOS or Android 12 and earlier | No OS API. `openAppLanguageSettings()` sends the user to the system page |
 
 ## Coming from react-native-localize
 
-Same names and return shapes for `getLocales`, `getCountry`, `getCurrencies`, `getCalendar`, `getNumberFormatSettings`, `getTemperatureUnit`, `getTimeZone`, `uses24HourClock`, `usesMetricSystem`, `usesAutoDateAndTime`, `usesAutoTimeZone`, `findBestLanguageTag` and `openAppLanguageSettings`. New here: `getMeasurementSystem`, `getFirstDayOfWeek`, `getTextDirection`, `addChangeListener`, and a `useLocalize()` that re-renders on change.
+Same names and return shapes for `getLocales`, `getCountry`, `getCurrencies`, `getCalendar`, `getNumberFormatSettings`, `getTemperatureUnit`, `getTimeZone`, `uses24HourClock`, `usesMetricSystem`, `usesAutoDateAndTime`, `usesAutoTimeZone`, `findBestLanguageTag` and `openAppLanguageSettings`. New here: `getMeasurementSystem`, `getFirstDayOfWeek`, `getTextDirection`, `getAppLanguage`, `setAppLanguage`, `addChangeListener`, and a `useLocalize()` that re-renders on change.
 
 ## Development
 
@@ -132,6 +175,8 @@ bun run start       # then press i or a
 bun run test:ios    # harness tests inside the app on a simulator
 bun run test:android
 ```
+
+On Android, `__tests__/settings.android.harness.ts` changes real device settings (24-hour clock, time zone, per-app languages) through `adb`, via the host server in `example/test-server/settings.ts`, and resets them afterwards. With several devices connected, set `ANDROID_SERIAL` to the one passed to `--device`. iOS settings are checked by hand.
 
 The example app shows every value and re-renders when a setting changes. It installs the package with `file:`, which copies it, so run `bun install --force` in `example/` after changing the package.
 

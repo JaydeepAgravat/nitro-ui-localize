@@ -1,0 +1,39 @@
+name: Publish
+
+# Publishes package/ to npm when a vX.Y.Z tag is pushed, through npm trusted publishing
+# (no token; provenance is attached). Set up once on npmjs.com: package settings >
+# Trusted publisher > GitHub Actions, repository JaydeepAgravat/nitro-ui-localize, workflow publish.yml.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # Trusted publishing needs npm 11.5.1 or later. No registry-url here: it would set a token
+      # that overrides the OIDC flow.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g npm@11
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - name: Tag matches package version
+        run: |
+          version=$(node -p "require('./package/package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match package version $version"; exit 1; }
+      - name: Publish
+        working-directory: package
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then npm publish --tag next; else npm publish; fi

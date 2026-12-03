@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ScrollView, ScrollViewContent, TapGestureRecognizer, Text, useColorScheme, View } from 'nitro-ui-renderer'
-import { findBestLanguageTag, openAppLanguageSettings, useLocalize } from 'nitro-ui-localize'
+import { findBestLanguageTag, openAppLanguageSettings, setAppLanguage, useLocalize } from 'nitro-ui-localize'
 
 // Shows every value nitro-ui-localize reads. Change a language or region setting
 // and come back: the screen re-renders through useLocalize().
@@ -15,6 +15,16 @@ export function App() {
     }
     return [gesture]
   })
+  const [languageButtons] = useState(() =>
+    (['de-DE', 'ar-EG', undefined] as const).map((tag) => {
+      const gesture = new TapGestureRecognizer()
+      gesture.onTap = () => {
+        setError(undefined)
+        setAppLanguage(tag).catch((e: unknown) => setError(String(e)))
+      }
+      return { tag, gestures: [gesture] }
+    }),
+  )
 
   const rows: [string, unknown][] = [
     ['getLocales()', localize.getLocales().map((l) => `${l.languageTag}${l.isRTL ? ' (rtl)' : ''}`).join(', ')],
@@ -30,6 +40,7 @@ export function App() {
     ['uses24HourClock()', localize.uses24HourClock()],
     ['usesAutoDateAndTime()', localize.usesAutoDateAndTime()],
     ['usesAutoTimeZone()', localize.usesAutoTimeZone()],
+    ['getAppLanguage()', localize.getAppLanguage()],
     ["findBestLanguageTag(['en', 'fr', 'de', 'hi', 'ar'])", findBestLanguageTag(['en', 'fr', 'de', 'hi', 'ar'])],
   ]
 
@@ -43,6 +54,13 @@ export function App() {
         <Text color={0x007affff} layout={{ marginBottom: 16 }} gestureRecognizers={openSettings}>
           Open app language settings
         </Text>
+        <View layout={{ flexDirection: 'row', gap: 16, marginBottom: 16 }}>
+          {languageButtons.map(({ tag, gestures }) => (
+            <Text key={tag ?? 'system'} color={0x007affff} gestureRecognizers={gestures}>
+              {tag ? `App language ${tag}` : 'Follow system'}
+            </Text>
+          ))}
+        </View>
         {error ? <Text color={0xff3b30ff} layout={{ marginBottom: 16 }}>{error}</Text> : null}
         {rows.map(([name, value]) => (
           <View key={name} layout={{ marginBottom: 10 }}>

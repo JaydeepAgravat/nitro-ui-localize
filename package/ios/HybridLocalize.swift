@@ -5,6 +5,24 @@ internal import UIKit
 // The generated struct `Locale` shadows Foundation's, so Foundation's is always written in full.
 
 final class HybridLocalize: HybridLocalizeSpec {
+  // Added and removed on the JS thread, called on the main thread.
+  private let lock = NSLock()
+  private var listeners: [UUID: any Callback<(), Void>] = [:]
+
+  override init() throws {
+    try super.init()
+    LocalizeObserver.shared.register(self)
+  }
+
+  var hasListeners: Bool {
+    lock.withLock { !listeners.isEmpty }
+  }
+
+  func emitChange() {
+    let current = lock.withLock { Array(listeners.values) }
+    for listener in current { try? listener.callSync() }
+  }
+
   func getLocales() throws -> [Locale] { LocalizeValues.locales() }
   func getCountry() throws -> String { LocalizeValues.country() }
   func getCurrencies() throws -> [String] { LocalizeValues.currencies() }
@@ -30,12 +48,21 @@ final class HybridLocalize: HybridLocalizeSpec {
   func usesAutoTimeZone() throws -> Bool? { nil }
 
   func addOnChangeListener(listener: any Callback<(), Void>) throws -> LocalizeSubscription {
-    let id = LocalizeObserver.shared.add {
-      try? listener.callSync()
-    }
-    return LocalizeSubscription(remove: .native {
-      LocalizeObserver.shared.remove(id)
+    let id = UUID()
+    lock.withLock { listeners[id] = listener }
+    DispatchQueue.main.async { LocalizeObserver.shared.start() }
+    return LocalizeSubscription(remove: .native { [weak self] in
+      self?.lock.withLock { _ = self?.listeners.removeValue(forKey: id) }
     })
+  }
+
+  // iOS has no API to set an app's language. The user picks it in the app's Settings page.
+  func getAppLanguage() throws -> String? { nil }
+
+  func setAppLanguage(languageTag: String?) throws -> any Promise<Void> {
+    let promise: any Promise<Void> = .pending()
+    promise.reject(error: RuntimeError("iOS has no API to set the app language. Use openAppLanguageSettings() instead."))
+    return promise
   }
 
   func openAppLanguageSettings() throws -> any Promise<Void> {
@@ -56,29 +83,36 @@ final class HybridLocalize: HybridLocalizeSpec {
 }
 
 /// Tells listeners when a localization setting changes, at most once per run-loop turn.
+/// Used on the main thread only, apart from `register`.
 ///
 /// Changing the device or app language terminates the app, so a relaunch reads fresh values.
 final class LocalizeObserver {
   static let shared = LocalizeObserver()
 
-  private var listeners: [UUID: () -> Void] = [:]
+  // One HybridLocalize per JS runtime. Weak, so a reloaded runtime's object and its listeners go away.
+  private let lock = NSLock()
+  private var instances: [WeakInstance] = []
   private var observers: [any NSObjectProtocol] = []
   private var snapshot: String?
   private var emitScheduled = false
 
-  func add(_ listener: @escaping () -> Void) -> UUID {
-    let id = UUID()
-    listeners[id] = listener
-    if observers.isEmpty { start() }
-    return id
+  private struct WeakInstance {
+    weak var value: HybridLocalize?
   }
 
-  func remove(_ id: UUID) {
-    listeners.removeValue(forKey: id)
-    if listeners.isEmpty { stop() }
+  func register(_ instance: HybridLocalize) {
+    lock.withLock {
+      instances.removeAll { $0.value == nil }
+      instances.append(WeakInstance(value: instance))
+    }
   }
 
-  private func start() {
+  private func liveInstances() -> [HybridLocalize] {
+    lock.withLock { instances.compactMap(\.value) }.filter(\.hasListeners)
+  }
+
+  func start() {
+    if !observers.isEmpty { return }
     snapshot = LocalizeValues.snapshot()
     let center = NotificationCenter.default
     let names: [Notification.Name] = [
@@ -107,10 +141,15 @@ final class LocalizeObserver {
     DispatchQueue.main.async { [weak self] in
       guard let self else { return }
       self.emitScheduled = false
+      let targets = self.liveInstances()
+      if targets.isEmpty {
+        self.stop()
+        return
+      }
       let next = LocalizeValues.snapshot()
       if next == self.snapshot { return }
       self.snapshot = next
-      for listener in Array(self.listeners.values) { listener() }
+      for instance in targets { instance.emitChange() }
     }
   }
 }
@@ -239,6 +278,7 @@ enum LocalizeValues {
       String(describing: temperatureUnit()),
       String(describing: measurementSystem()),
       String(describing: firstDayOfWeek()),
+      String(describing: textDirection()),
     ].joined(separator: "|")
   }
 }

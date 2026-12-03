@@ -1,4 +1,15 @@
 {
   "name": "LocalizeExample",
-  "modules": []
+  "modules": [],
+  "harness": {
+    "servers": [
+      {
+        "command": [
+          "bun",
+          "test-server/settings.ts"
+        ],
+        "port": 9878
+      }
+    ]
+  }
 }

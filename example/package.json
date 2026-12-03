@@ -7,11 +7,12 @@
     "start": "nitro-ui start",
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test-server",
     "test:ios": "nitro-ui test --platform ios",
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
+    "nitro-networking": "0.3.0",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-localize": "file:../package",
@@ -19,7 +20,10 @@
     "react": "19.3.0"
   },
   "devDependencies": {
+    "@formatjs/intl-pluralrules": "7.1.2",
+    "@types/bun": "^1.4.5",
     "@types/react": "19.3.0",
+    "i18next": "27.2.10",
     "nitro-ui-harness": "0.3.0",
     "typescript": "7.0.2"
   }

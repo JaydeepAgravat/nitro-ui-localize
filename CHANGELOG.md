@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.1.1 (2026-12-03)
+## 0.2.0 (2026-12-03)
+
+- New: `setAppLanguage(tag)` and `getAppLanguage()` set and read this app's language on Android 13+, live, the same setting as the system's per-app language page. They reject and return `undefined` on iOS and older Android, where `openAppLanguageSettings()` stays the way.
+- Fix (Android): a 12/24-hour change made outside the Settings app (for example by `adb` or a device policy) changed `uses24HourClock()` but fired no change event. The setting is now observed directly.
+- Fix: change listeners now belong to their JS runtime. Before, a listener that was never removed stayed in a process-wide list after a JS reload.
+- iOS change events now also cover text direction, like Android.
+- README: an i18next recipe with the `Intl.PluralRules` polyfill, an in-app language picker example, and a table of tested versions. The claim that `Date` keeps the old offset after a time zone change is removed: it did not reproduce on NitroUI 0.3.0.
+- Example app: harness tests that change real Android settings through `adb` (24-hour clock, time zone, per-app languages), a JS reload test, and an i18next test. 35 tests pass on Android 11, 15 and 17 emulators, 25 on an iOS 26.5 simulator.
+
+## 0.1.1 (2026-12-03, not published separately, included in 0.2.0)
 
 - Corrects a wrong claim in 0.1.0: on a real iPhone, `Locale.current` and `MeasurementFormatter` do follow the Settings > Temperature preference. The difference was a simulator effect. No behavior change.
 - The README marks the iOS rows of "Why not just `Intl`?" as measured on a simulator.

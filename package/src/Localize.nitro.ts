@@ -71,4 +71,8 @@ export declare class Localize extends HybridObject {
   addOnChangeListener(listener: () => void): LocalizeSubscription
   /** Opens the system page where the user picks this app's language. */
   openAppLanguageSettings(): Promise<void>
+  /** The language set for this app only, or undefined when the app follows the system. Android 13+, always undefined elsewhere. */
+  getAppLanguage(): string | undefined
+  /** Sets this app's language. Pass undefined to follow the system again. Android 13+, rejects elsewhere. */
+  setAppLanguage(languageTag: string | undefined): Promise<void>
 }

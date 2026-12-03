@@ -61,6 +61,21 @@ export const openAppLanguageSettings = async (): Promise<void> => {
   await getNative().openAppLanguageSettings()
 }
 
+/**
+ * The language set for this app only, as a BCP 47 tag, or `undefined` when the app follows the
+ * system languages. Android 13+. Always `undefined` on iOS and older Android.
+ */
+export const getAppLanguage = (): string | undefined => getNative().getAppLanguage() ?? undefined
+
+/**
+ * Sets this app's language on Android 13+, the same setting as the system's per-app language page.
+ * The Activity is recreated and a change event fires. Pass `undefined` to follow the system again.
+ * Rejects on iOS and on Android 12 and earlier: use `openAppLanguageSettings()` there.
+ */
+export const setAppLanguage = async (languageTag: string | undefined): Promise<void> => {
+  await getNative().setAppLanguage(languageTag)
+}
+
 // One native listener shared by every subscriber.
 const subscribers = new Set<() => void>()
 let nativeSubscription: LocalizeSubscription | undefined
@@ -107,6 +122,8 @@ const api = {
   usesAutoTimeZone,
   findBestLanguageTag,
   openAppLanguageSettings,
+  getAppLanguage,
+  setAppLanguage,
 }
 
 export type LocalizeApi = typeof api & { version: number }

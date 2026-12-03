@@ -1,9 +1,11 @@
 package com.margelo.nitro.nitrouilocalize
 
+import android.app.LocaleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -23,6 +25,8 @@ import java.text.DecimalFormatSymbols
 import java.util.Currency
 import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.Locale as JavaLocale
 
 /**
@@ -30,13 +34,15 @@ import java.util.Locale as JavaLocale
  * localization setting changes.
  *
  * Changing the language or layout direction recreates the Activity, which calls [onCreate].
- * Time zone, clock and 12/24h changes arrive as broadcasts while the Activity keeps running.
+ * Time zone and clock changes arrive as broadcasts, and 12/24h changes through a settings
+ * observer, while the Activity keeps running.
  */
 object LocalizeModule : NitroActivityInitializer {
   internal var context: Context? = null
   internal var activity = WeakReference<NitroActivity>(null)
 
-  private val listeners = linkedMapOf<UUID, Callback<() -> Unit>>()
+  // One HybridLocalize per JS runtime. Weak, so a reloaded runtime's object and its listeners go away.
+  private val instances = CopyOnWriteArrayList<WeakReference<HybridLocalize>>()
   private val mainHandler = Handler(Looper.getMainLooper())
   private var snapshot: String? = null
   private var emitScheduled = false
@@ -49,16 +55,16 @@ object LocalizeModule : NitroActivityInitializer {
     scheduleEmitIfChanged()
   }
 
-  internal fun addListener(listener: Callback<() -> Unit>): UUID {
-    val id = UUID.randomUUID()
-    listeners[id] = listener
-    if (snapshot == null) snapshot = currentSnapshot()
-    return id
+  internal fun register(instance: HybridLocalize) {
+    instances.removeAll { it.get() == null }
+    instances.add(WeakReference(instance))
   }
 
-  internal fun removeListener(id: UUID) {
-    listeners.remove(id)
+  internal fun listenerAdded() {
+    if (snapshot == null) snapshot = currentSnapshot()
   }
+
+  private fun liveInstances() = instances.mapNotNull { it.get() }.filter { it.hasListeners }
 
   private fun registerReceiver(context: Context) {
     if (receiverRegistered) return
@@ -81,6 +87,15 @@ object LocalizeModule : NitroActivityInitializer {
     } else {
       context.registerReceiver(receiver, filter)
     }
+    // The Settings app broadcasts a 12/24h change, but other writers of the setting do not.
+    // Watching the setting itself catches both.
+    context.contentResolver.registerContentObserver(
+      Settings.System.getUriFor(Settings.System.TIME_12_24),
+      false,
+      object : ContentObserver(mainHandler) {
+        override fun onChange(selfChange: Boolean) = scheduleEmitIfChanged()
+      },
+    )
   }
 
   // Several broadcasts can arrive for one change. Compare once per main-loop turn.
@@ -89,14 +104,15 @@ object LocalizeModule : NitroActivityInitializer {
     emitScheduled = true
     mainHandler.post {
       emitScheduled = false
-      if (listeners.isEmpty()) {
+      val targets = liveInstances()
+      if (targets.isEmpty()) {
         snapshot = null
         return@post
       }
       val next = currentSnapshot()
       if (next == snapshot) return@post
       snapshot = next
-      for (listener in listeners.values.toList()) listener.callAndForget()
+      for (instance in targets) instance.emitChange()
     }
   }
 
@@ -117,6 +133,20 @@ object LocalizeModule : NitroActivityInitializer {
 }
 
 class HybridLocalize : HybridLocalizeSpec() {
+  // Added and removed on the JS thread, called from the main thread.
+  private val listeners = ConcurrentHashMap<UUID, Callback<() -> Unit>>()
+
+  init {
+    LocalizeModule.register(this)
+  }
+
+  internal val hasListeners: Boolean
+    get() = listeners.isNotEmpty()
+
+  internal fun emitChange() {
+    for (listener in listeners.values.toList()) listener.callAndForget()
+  }
+
   private val values: LocalizeValues
     get() = LocalizeValues(
       LocalizeModule.context ?: throw IllegalStateException("nitro-ui-localize is used before the Activity started.")
@@ -137,10 +167,12 @@ class HybridLocalize : HybridLocalizeSpec() {
   override fun usesAutoTimeZone(): Boolean? = values.globalSetting(Settings.Global.AUTO_TIME_ZONE)
 
   override fun addOnChangeListener(listener: Callback<() -> Unit>): LocalizeSubscription {
-    val id = LocalizeModule.addListener(listener)
+    val id = UUID.randomUUID()
+    listeners[id] = listener
+    LocalizeModule.listenerAdded()
     return LocalizeSubscription(
       Callback.native {
-        LocalizeModule.removeListener(id)
+        listeners.remove(id)
         Unit
       }
     )
@@ -156,6 +188,36 @@ class HybridLocalize : HybridLocalizeSpec() {
     if (context !is NitroActivity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     return try {
       context.startActivity(intent)
+      Promise.resolved(Unit)
+    } catch (error: Exception) {
+      Promise.rejected(error)
+    }
+  }
+
+  override fun getAppLanguage(): String? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+    val context = LocalizeModule.context ?: return null
+    val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
+    return if (locales.isEmpty) null else locales[0].toLanguageTag()
+  }
+
+  override fun setAppLanguage(languageTag: String?): Promise<Unit> {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+      return Promise.rejected(UnsupportedOperationException("Setting the app language needs Android 13 or later. Use openAppLanguageSettings() instead."))
+    }
+    val context = LocalizeModule.context
+      ?: return Promise.rejected(IllegalStateException("nitro-ui-localize is used before the Activity started."))
+    val locales = if (languageTag == null) {
+      LocaleList.getEmptyLocaleList()
+    } else {
+      if (JavaLocale.forLanguageTag(languageTag).toLanguageTag() == "und") {
+        return Promise.rejected(IllegalArgumentException("\"$languageTag\" is not a BCP 47 language tag."))
+      }
+      LocaleList.forLanguageTags(languageTag)
+    }
+    return try {
+      // The system recreates the Activity with the new configuration, which fires a change event.
+      context.getSystemService(LocaleManager::class.java).applicationLocales = locales
       Promise.resolved(Unit)
     } catch (error: Exception) {
       Promise.rejected(error)
