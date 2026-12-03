@@ -114,7 +114,7 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 | `usesAutoDateAndTime`, `usesAutoTimeZone` | `undefined` | ✅ |
 | `openAppLanguageSettings` | Opens the app's Settings page | ✅ (rejects before Android 13) |
 | `setAppLanguage`, `getAppLanguage` | Rejects, `undefined` | ✅ Android 13+, live. Rejects before 13 |
-| Change listener | ✅ region and unit changes while running (checked by hand on the simulator). Changing the language restarts an iOS app | ✅ time zone, 24h, per-app language, tested automatically |
+| Change listener | ✅ checked by hand on the simulator: Settings > Temperature changed while the app ran. Changing the language restarts an iOS app | ✅ time zone, 24h, per-app language, tested automatically |
 
 Minimum iOS 16, Android 8. Not yet tested: physical devices, iOS 16–18, Android 8–10, 12–14 and 16.
 
@@ -145,6 +145,8 @@ async function chooseLanguage(tag: string | undefined) {
   }
 }
 ```
+
+On Android the change event for a language change comes from the Activity being recreated. If your app declares `android:configChanges` with `locale` or `layoutDirection`, the Activity is not recreated and no event fires: read the values again yourself after `setAppLanguage` resolves.
 
 `setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. iOS has no API to set an app's language, so it always rejects. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on those platforms.
 

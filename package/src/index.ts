@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import {
   Localize as NativeLocalize,
   type Locale,
@@ -89,7 +89,16 @@ export function addChangeListener(listener: () => void): LocalizeSubscription {
   subscribers.add(listener)
   nativeSubscription ??= getNative().addOnChangeListener(() => {
     version++
-    for (const subscriber of [...subscribers]) subscriber()
+    // One throwing subscriber must not stop the others. The first error is rethrown afterwards.
+    let failure: { error: unknown } | undefined
+    for (const subscriber of [...subscribers]) {
+      try {
+        subscriber()
+      } catch (error) {
+        failure ??= { error }
+      }
+    }
+    if (failure) throw failure.error
   })
   let removed = false
   return {
@@ -137,5 +146,6 @@ const getVersion = () => version
 /** The API, re-rendering the component whenever a localization setting changes. */
 export function useLocalize(): LocalizeApi {
   const current = useSyncExternalStore(subscribe, getVersion)
-  return { ...api, version: current }
+  // A new object only when a setting changed, so it can be a dependency of other hooks.
+  return useMemo(() => ({ ...api, version: current }), [current])
 }

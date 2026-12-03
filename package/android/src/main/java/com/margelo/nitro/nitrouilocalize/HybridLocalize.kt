@@ -87,15 +87,18 @@ object LocalizeModule : NitroActivityInitializer {
     } else {
       context.registerReceiver(receiver, filter)
     }
-    // The Settings app broadcasts a 12/24h change, but other writers of the setting do not.
-    // Watching the setting itself catches both.
-    context.contentResolver.registerContentObserver(
+    // The Settings app broadcasts a 12/24h change, but other writers of the setting do not, and
+    // nothing is broadcast for the automatic date and time switches. Watching the settings catches all.
+    val observer = object : ContentObserver(mainHandler) {
+      override fun onChange(selfChange: Boolean) = scheduleEmitIfChanged()
+    }
+    for (uri in listOf(
       Settings.System.getUriFor(Settings.System.TIME_12_24),
-      false,
-      object : ContentObserver(mainHandler) {
-        override fun onChange(selfChange: Boolean) = scheduleEmitIfChanged()
-      },
-    )
+      Settings.Global.getUriFor(Settings.Global.AUTO_TIME),
+      Settings.Global.getUriFor(Settings.Global.AUTO_TIME_ZONE),
+    )) {
+      context.contentResolver.registerContentObserver(uri, false, observer)
+    }
   }
 
   // Several broadcasts can arrive for one change. Compare once per main-loop turn.
@@ -128,12 +131,16 @@ object LocalizeModule : NitroActivityInitializer {
       values.temperatureUnit().name,
       values.measurementSystem().name,
       values.firstDayOfWeek().name,
+      values.numberFormatSettings().let { "${it.decimalSeparator}${it.groupingSeparator}" },
+      values.currencies().joinToString(","),
+      values.globalSetting(Settings.Global.AUTO_TIME).toString(),
+      values.globalSetting(Settings.Global.AUTO_TIME_ZONE).toString(),
     ).joinToString("|")
   }
 }
 
 class HybridLocalize : HybridLocalizeSpec() {
-  // Added and removed on the JS thread, called from the main thread.
+  // NitroUI runs JS on the main thread today. A concurrent map keeps this safe if that changes.
   private val listeners = ConcurrentHashMap<UUID, Callback<() -> Unit>>()
 
   init {
@@ -210,7 +217,8 @@ class HybridLocalize : HybridLocalizeSpec() {
     val locales = if (languageTag == null) {
       LocaleList.getEmptyLocaleList()
     } else {
-      if (JavaLocale.forLanguageTag(languageTag).toLanguageTag() == "und") {
+      // forLanguageTag drops what it cannot parse ("en-US-x!" becomes "en-US"), so compare the round trip.
+      if (!JavaLocale.forLanguageTag(languageTag).toLanguageTag().equals(languageTag, ignoreCase = true)) {
         return Promise.rejected(IllegalArgumentException("\"$languageTag\" is not a BCP 47 language tag."))
       }
       LocaleList.forLanguageTags(languageTag)

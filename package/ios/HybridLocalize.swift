@@ -5,7 +5,7 @@ internal import UIKit
 // The generated struct `Locale` shadows Foundation's, so Foundation's is always written in full.
 
 final class HybridLocalize: HybridLocalizeSpec {
-  // Added and removed on the JS thread, called on the main thread.
+  // NitroUI runs JS on the main thread today. The lock keeps this safe if that changes.
   private let lock = NSLock()
   private var listeners: [UUID: any Callback<(), Void>] = [:]
 
@@ -20,7 +20,8 @@ final class HybridLocalize: HybridLocalizeSpec {
 
   func emitChange() {
     let current = lock.withLock { Array(listeners.values) }
-    for listener in current { try? listener.callSync() }
+    // Like Android: an exception in a listener reaches the JS error handler.
+    for listener in current { listener.callAndForget() }
   }
 
   func getLocales() throws -> [Locale] { LocalizeValues.locales() }
@@ -279,6 +280,8 @@ enum LocalizeValues {
       String(describing: measurementSystem()),
       String(describing: firstDayOfWeek()),
       String(describing: textDirection()),
+      (Foundation.Locale.current.decimalSeparator ?? "") + (Foundation.Locale.current.groupingSeparator ?? ""),
+      currencies().joined(separator: ","),
     ].joined(separator: "|")
   }
 }

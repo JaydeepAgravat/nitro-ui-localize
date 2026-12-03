@@ -8,3 +8,10 @@ export async function setting(path: string, params: Record<string, string> = {})
   if (!response.ok) throw new Error(`${path}: ${text}`)
   return text
 }
+
+/** The device's Android API level. */
+export async function sdk() {
+  return Number(await setting('/android/sdk'))
+}
+
+export const WAIT = { timeout: 10_000, interval: 100 }

@@ -31,8 +31,41 @@ async function shell(...args: string[]) {
 const TAG = /^[A-Za-z0-9-]+(,[A-Za-z0-9-]+)*$/
 const ZONE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/
 
-let startZone: string | undefined
-let startAutoZone: string | undefined
+// The device's own values, saved before the first change and restored by /reset, on SIGTERM,
+// and on the next start if a run was killed before it could reset.
+const stateFile = new URL('./.device-state.json', import.meta.url)
+type DeviceState = { zone: string; autoZone: string; clock: string }
+let saved: DeviceState | undefined
+
+async function save() {
+  if (saved) return
+  saved = {
+    zone: await shell('getprop', 'persist.sys.timezone'),
+    autoZone: await shell('settings', 'get', 'global', 'auto_time_zone'),
+    clock: await shell('settings', 'get', 'system', 'time_12_24'),
+  }
+  await Bun.write(stateFile, JSON.stringify(saved))
+}
+
+async function restore(state: DeviceState) {
+  if (state.clock === 'null') await shell('settings', 'delete', 'system', 'time_12_24')
+  else await shell('settings', 'put', 'system', 'time_12_24', state.clock)
+  await shell('cmd', 'alarm', 'set-timezone', state.zone)
+  if (state.autoZone !== 'null') await shell('settings', 'put', 'global', 'auto_time_zone', state.autoZone)
+  // `cmd locale` needs Android 13.
+  if (Number(await shell('getprop', 'ro.build.version.sdk')) >= 33) {
+    await shell('cmd', 'locale', 'set-app-locales', appId, '--locales', '""')
+  }
+}
+
+async function reset() {
+  const file = Bun.file(stateFile)
+  const state = saved ?? ((await file.exists()) ? ((await file.json()) as DeviceState) : undefined)
+  if (state) await restore(state)
+  saved = undefined
+  if (await file.exists()) await file.delete()
+  return 'reset'
+}
 
 const routes: Record<string, (params: URLSearchParams) => Promise<string>> = {
   async '/android/sdk'() {
@@ -40,34 +73,32 @@ const routes: Record<string, (params: URLSearchParams) => Promise<string>> = {
   },
   async '/android/24h'(params) {
     const value = params.get('value')
-    if (value === 'unset') return shell('settings', 'delete', 'system', 'time_12_24')
-    if (value !== '12' && value !== '24') throw new Error('value must be 12, 24 or unset')
+    if (value !== '12' && value !== '24') throw new Error('value must be 12 or 24')
+    await save()
     return shell('settings', 'put', 'system', 'time_12_24', value)
   },
   async '/android/app-locales'(params) {
     const tags = params.get('tags') ?? ''
     if (tags !== '' && !TAG.test(tags)) throw new Error('bad tags')
+    await save()
     return shell('cmd', 'locale', 'set-app-locales', appId, '--locales', tags === '' ? '""' : tags)
   },
   async '/android/timezone'(params) {
     const id = params.get('id') ?? ''
     if (!ZONE.test(id)) throw new Error('bad zone')
-    startZone ??= await shell('getprop', 'persist.sys.timezone')
-    startAutoZone ??= await shell('settings', 'get', 'global', 'auto_time_zone')
+    await save()
     await shell('settings', 'put', 'global', 'auto_time_zone', '0')
     return shell('cmd', 'alarm', 'set-timezone', id)
   },
-  async '/reset'() {
-    await shell('settings', 'delete', 'system', 'time_12_24')
-    // `cmd locale` needs Android 13.
-    if (Number(await shell('getprop', 'ro.build.version.sdk')) >= 33) {
-      await shell('cmd', 'locale', 'set-app-locales', appId, '--locales', '""')
-    }
-    if (startZone) await shell('cmd', 'alarm', 'set-timezone', startZone)
-    if (startAutoZone && startAutoZone !== 'null') await shell('settings', 'put', 'global', 'auto_time_zone', startAutoZone)
-    return 'reset'
-  },
+  '/reset': reset,
 }
+
+// A run that was killed left the device changed: put it back before anything else.
+if (await Bun.file(stateFile).exists()) await reset().catch((error) => console.error(error))
+
+process.on('SIGTERM', () => {
+  reset().finally(() => process.exit(0))
+})
 
 Bun.serve({
   port,
