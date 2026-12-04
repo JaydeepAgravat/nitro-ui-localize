@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-localize",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The user's languages, region, currencies, time zone, 12/24h, units and first weekday for NitroUI apps, with a change listener.",
   "keywords": [
     "nitro-ui",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-04)
+
+- The npm page now links to the docs site, https://jaydeepagravat.github.io/nitro-ui-localize/, and the README shows the logo. No code changes.
+
 ## 0.3.0 (2026-12-04)
 
 ### Breaking (Android)
