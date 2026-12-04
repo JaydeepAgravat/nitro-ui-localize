@@ -1,3 +1,5 @@
+<img src="https://jaydeepagravat.github.io/nitro-ui-localize/icon.svg" alt="" width="72" height="72" />
+
 # nitro-ui-localize
 
 The user's languages, region, currencies, time zone, 12/24h clock, units and first weekday for [NitroUI](https://nitro-ui.com) apps, read from the operating system, plus a listener for when they change.
