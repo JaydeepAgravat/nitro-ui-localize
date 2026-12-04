@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   description: siteDescription,
   applicationName: siteName,
   // Files in public/ are not prefixed with the base path by Next, so the URL carries it.
+  openGraph: { images: [{ url: '/og.png', width: 1280, height: 640 }] },
+  twitter: { card: 'summary_large_image', images: ['/og.png'] },
   icons: { icon: { url: `${basePath}/icon.svg`, type: 'image/svg+xml', sizes: 'any' } },
 }
 
