@@ -1,0 +1,27 @@
+---
+title: Platform support
+description: What works where, and what has been tested.
+---
+
+| | iOS | Android |
+|---|---|---|
+| Getters | Tested on iOS 26.5 (simulator) | Tested on Android 11, 15 and 17 (emulators) |
+| 24-hour, temperature, first weekday preferences | Settings > General > Language & Region | 24-hour switch; `-u-mu-`, `-u-fw-` regional preferences |
+| `usesAutoDateAndTime`, `usesAutoTimeZone` | `undefined` | Yes |
+| `openAppLanguageSettings` | Opens the app's Settings page | Android 13+, rejects before |
+| `setAppLanguage`, `getAppLanguage` | Rejects, `undefined` | Android 13+, live. Rejects before 13 |
+| Change listener | Checked by hand on the simulator: Settings > Temperature changed while the app ran. Changing the language restarts an iOS app | Time zone, 24-hour clock and per-app language, tested automatically |
+
+Minimum iOS 16, Android 8.
+
+Not yet tested: physical devices, the language order on Android 8 to 12 (the per-app tests need Android 13), iOS 16 to 18, Android 8 to 10, 12 to 14 and 16.
+
+## Tested versions
+
+| nitro-ui-localize | NitroUI | nitro-core | iOS (simulator) | Android (emulator) | Date |
+|---|---|---|---|---|---|
+| 0.3.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-04 |
+| 0.2.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-03 |
+| 0.1.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 15, 17 | 2026-12-02 |
+
+0.3.0 was also installed from npm into a new NitroUI 0.3.0 app and passed the same tests on Android 15 and the iOS simulator.

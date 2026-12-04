@@ -1,0 +1,49 @@
+---
+title: Quick start
+description: Pick a language, follow changes, and use the values in components.
+---
+
+## Pick the user's language
+
+`findBestLanguageTag` returns the first of your languages that matches the user's preferred languages, in the user's order:
+
+```ts
+import { findBestLanguageTag } from 'nitro-ui-localize'
+
+const supported = ['en', 'hi', 'gu', 'de', 'ar']
+
+export function pickLanguage() {
+  return findBestLanguageTag(supported)?.languageTag ?? 'en'
+}
+```
+
+For each preferred language it tries the full tag (`hi-IN`), then language and script (`zh-Hant`), then language and region, then the bare language (`hi`). Matching ignores case.
+
+## Follow changes
+
+```ts
+import i18next from 'i18next'
+import { addChangeListener } from 'nitro-ui-localize'
+
+i18next.init({ lng: pickLanguage(), resources })
+addChangeListener(() => i18next.changeLanguage(pickLanguage()))
+```
+
+The listener runs when any setting changes: language, region, time zone, 24-hour clock, units, and so on. Read the values again inside it.
+
+## In components
+
+`useLocalize()` returns the same functions and re-renders the component when a setting changes:
+
+```tsx
+import { Text } from 'nitro-ui-renderer'
+import { useLocalize } from 'nitro-ui-localize'
+
+function Price({ amount }: { amount: number }) {
+  const { getCurrencies } = useLocalize()
+  const currency = getCurrencies()[0]
+  return <Text>{new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)}</Text>
+}
+```
+
+Next: [With i18next](/docs/guides/i18next) shows the plural polyfill NitroUI apps need.

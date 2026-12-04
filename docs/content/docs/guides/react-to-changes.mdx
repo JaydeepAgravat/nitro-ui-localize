@@ -1,0 +1,55 @@
+---
+title: React to changes
+description: Update the app when the user changes a setting while it runs.
+---
+
+## Outside React
+
+```ts
+import { addChangeListener, getTimeZone } from 'nitro-ui-localize'
+
+const subscription = addChangeListener(() => {
+  scheduleReminders(getTimeZone())
+})
+
+// When you no longer need it:
+subscription.remove()
+```
+
+The listener takes no arguments. Read the values you need inside it. `remove()` can be called more than once.
+
+## In components
+
+```tsx
+import { useMemo } from 'react'
+import { Text } from 'nitro-ui-renderer'
+import { useLocalize } from 'nitro-ui-localize'
+
+function Clock({ date }: { date: Date }) {
+  const localize = useLocalize()
+  const format = useMemo(
+    () => new Intl.DateTimeFormat(localize.getLocales()[0]?.languageTag, { hour: 'numeric', minute: '2-digit', hour12: !localize.uses24HourClock() }),
+    [localize],
+  )
+  return <Text>{format.format(date)}</Text>
+}
+```
+
+`useLocalize()` returns the same object until a setting changes, then a new one with a higher `version`. Use the object or `version` as a hook dependency.
+
+## What fires an event
+
+A change event fires when any value the getters return changes: the languages, region, currencies, calendar, separators, temperature unit, measurement system, first weekday, time zone, text direction, the 24-hour clock, and (Android) the automatic date and time switches. Several system notifications for one change produce one event.
+
+| | iOS | Android |
+|---|---|---|
+| Language | Changing the device or app language restarts the app, so the new values are there at launch | Event after the Activity is recreated |
+| Region, units, 24-hour clock, temperature | Event (checked by hand on the simulator) | Event |
+| Time zone | Event | Event |
+| Changes made while the app was in the background | Checked when the app returns to the foreground | Event |
+
+On Android, if your app declares `android:configChanges` with `locale` or `layoutDirection`, the Activity is not recreated on a language change and no event fires for it. Read the values again yourself after the change.
+
+## Errors in listeners
+
+One listener that throws does not stop the others. The first error is rethrown afterwards, so it reaches the JS error handler.

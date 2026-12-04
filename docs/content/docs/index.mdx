@@ -1,0 +1,38 @@
+---
+title: Overview
+description: Read the user's language and region settings in a NitroUI app, and know when they change.
+---
+
+`nitro-ui-localize` reads the user's localization settings from the operating system for [NitroUI](https://nitro-ui.com) apps:
+
+- the preferred languages, in the user's order
+- region, currencies, calendar and number separators
+- time zone and the 24-hour clock setting
+- temperature unit, measurement system and first day of the week
+- the direction the app's UI is laid out in
+
+It also tells you when any of these change while the app runs, and sets the app's own language on Android 13 and later.
+
+Function names follow [`react-native-localize`](https://github.com/zoontek/react-native-localize), so an i18next or Lingui setup moves over by changing the import.
+
+```ts
+import { findBestLanguageTag, getCountry, uses24HourClock } from 'nitro-ui-localize'
+
+findBestLanguageTag(['en', 'hi', 'gu'])?.languageTag // 'hi'
+getCountry() // 'IN'
+uses24HourClock() // true
+```
+
+## What it does not do
+
+| Not doing | Use instead |
+|---|---|
+| Translate strings, plurals | i18next, Lingui, FormatJS |
+| Format dates, numbers, currencies | `Intl` |
+| RTL layout (`start`/`end`, mirroring) | NitroUI core ([#879](https://github.com/margelo/nitro-ui/issues/879)) |
+| Save the chosen language | `nitro-mmkv` |
+| Change the app language from code on iOS or Android 12 and earlier | No OS API. `openAppLanguageSettings()` sends the user to the system page |
+
+## Status
+
+0.x. Tested on NitroUI 0.3.0 with an iOS 26.5 simulator and Android 11, 15 and 17 emulators. Not yet on physical devices. See [Platform support](/docs/platform-support).

@@ -1,0 +1,49 @@
+---
+title: Per-app language
+description: Let the user pick a language for this app only.
+---
+
+Both platforms have a per-app language setting, separate from the device language. They show it only when the app declares its languages:
+
+- **iOS:** list them in `CFBundleLocalizations` in `Info.plist` (two or more). The app's page in Settings then shows a Language row.
+- **Android 13+:** add `res/xml/locales_config.xml` and `android:localeConfig="@xml/locales_config"` on `<application>`.
+
+```xml title="android/app/src/main/res/xml/locales_config.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+  <locale android:name="en" />
+  <locale android:name="de" />
+  <locale android:name="ar" />
+</locale-config>
+```
+
+## An in-app language picker
+
+```ts
+import { getAppLanguage, openAppLanguageSettings, setAppLanguage } from 'nitro-ui-localize'
+
+async function chooseLanguage(tag: string | undefined) {
+  try {
+    await setAppLanguage(tag) // Android 13+: live, and the system's per-app page shows the same value
+  } catch {
+    await openAppLanguageSettings() // iOS and older Android: the user picks it in system settings
+  }
+}
+
+getAppLanguage() // 'de-DE', or undefined when the app follows the system
+```
+
+Pass `undefined` to follow the system languages again.
+
+## Platform behavior
+
+| | iOS | Android 13+ | Android 12 and earlier |
+|---|---|---|---|
+| `setAppLanguage(tag)` | Rejects: iOS has no API for it | Sets it. The Activity is recreated and a change event fires | Rejects |
+| `getAppLanguage()` | `undefined` | The tag, or `undefined` | `undefined` |
+| `openAppLanguageSettings()` | Opens the app's page in Settings | Opens the system per-app language page | Rejects |
+| After a change | The app restarts | `getLocales()[0]` is the chosen language | |
+
+`setAppLanguage` rejects a tag that is not valid BCP 47, including one Android would silently shorten (`en-US-x!` would become `en-US`).
+
+`setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on iOS and older Android.

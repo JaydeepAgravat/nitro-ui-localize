@@ -1,0 +1,51 @@
+---
+title: Languages
+description: getLocales, findBestLanguageTag and getCountry.
+---
+
+All getters are synchronous and read the current value each time.
+
+## getLocales()
+
+```ts
+getLocales(): Locale[]
+```
+
+The user's preferred languages, most preferred first, in the user's order. A per-app language, when set, comes first.
+
+```ts
+[
+  { languageTag: 'hi-IN', languageCode: 'hi', countryCode: 'IN', isRTL: false },
+  { languageTag: 'en-IN', languageCode: 'en', countryCode: 'IN', isRTL: false },
+]
+```
+
+- `languageTag` is built as `language[-Script]-REGION`. A language without a region gets the device region, so a French user in the US gets `fr-US`.
+- `scriptCode` is present only when the tag spells it out, for example `zh-Hant-HK`.
+- `isRTL` is about the language. For the layout, use [`getTextDirection()`](/docs/api/region-and-formats#gettextdirection).
+- Never empty: if the OS reports nothing, one `en` entry with the device region.
+- On Android, the legacy codes `iw`, `in` and `ji` are reported as `he`, `id` and `yi`.
+
+Android: the order is the user's even when the app has no native resources for the first language. Android itself moves the language matching the app's resources to the front of its configuration; this library does not follow that (changed in 0.3.0).
+
+## findBestLanguageTag(tags)
+
+```ts
+findBestLanguageTag<T extends string>(languageTags: readonly T[]): { languageTag: T; isRTL: boolean } | undefined
+```
+
+The first of your tags that matches the user's languages. For each language in `getLocales()` order, it tries the full tag, then language and script, then language and region, then the bare language, ignoring case. `isRTL` comes from the user's matching locale. `undefined` when nothing matches.
+
+```ts
+// User: hi-IN, then en-IN
+findBestLanguageTag(['en', 'hi']) // { languageTag: 'hi', isRTL: false }
+findBestLanguageTag(['fr']) // undefined
+```
+
+## getCountry()
+
+```ts
+getCountry(): string
+```
+
+The device region as an ISO 3166 code, for example `'IN'`. iOS reads the region setting. Android reads the region of the user's first language. `'US'` when there is none.

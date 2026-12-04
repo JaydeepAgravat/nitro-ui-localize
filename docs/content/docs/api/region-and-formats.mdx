@@ -1,0 +1,84 @@
+---
+title: Region and formats
+description: Currencies, calendar, separators, units, first weekday, time zone, clock and text direction.
+---
+
+## getCurrencies()
+
+```ts
+getCurrencies(): string[]
+```
+
+ISO 4217 codes, most relevant first, without duplicates, for example `['INR', 'USD']`. iOS starts with the region's currency, then the currency of each preferred language. Android lists the currency of each preferred language. `['USD']` when there is none.
+
+## getCalendar()
+
+```ts
+getCalendar(): Calendar
+```
+
+`'gregorian'`, `'buddhist'`, `'japanese'`, `'islamic-umm-al-qura'` and the other names of the [`Calendar`](/docs/api/types#calendar) type. Android returns the region's calendar or the user's `-u-ca-` choice.
+
+## getNumberFormatSettings()
+
+```ts
+getNumberFormatSettings(): NumberFormatSettings
+```
+
+`{ decimalSeparator: '.', groupingSeparator: ',' }` for the user's locale.
+
+## getTemperatureUnit()
+
+```ts
+getTemperatureUnit(): 'celsius' | 'fahrenheit'
+```
+
+Follows the user's preference: Settings > General > Language & Region > Temperature on iOS, the `-u-mu-` regional preference on Android 13+. Otherwise the region's default.
+
+## getMeasurementSystem() and usesMetricSystem()
+
+```ts
+getMeasurementSystem(): 'metric' | 'us' | 'uk'
+usesMetricSystem(): boolean // getMeasurementSystem() !== 'us'
+```
+
+## getFirstDayOfWeek()
+
+```ts
+getFirstDayOfWeek(): Weekday // 'sunday' ... 'saturday'
+```
+
+Follows the user's first-day preference (iOS Settings, Android's `-u-fw-` regional preference), otherwise the region's default.
+
+## getTimeZone()
+
+```ts
+getTimeZone(): string
+```
+
+The IANA time zone, for example `'Asia/Kolkata'`.
+
+## uses24HourClock()
+
+```ts
+uses24HourClock(): boolean
+```
+
+Follows the user's 24-hour switch, not only the region's default.
+
+## usesAutoDateAndTime() and usesAutoTimeZone()
+
+```ts
+usesAutoDateAndTime(): boolean | undefined
+usesAutoTimeZone(): boolean | undefined
+```
+
+Android only. `undefined` on iOS, which has no public API for these settings, and on Android when the setting does not exist.
+
+## getTextDirection()
+
+```ts
+getTextDirection(): 'ltr' | 'rtl'
+```
+
+The direction the app's UI is laid out in. On Android, views mirror only when the manifest has `android:supportsRtl="true"`; without it this is `'ltr'` even for Arabic. It can briefly lag the other values while Android recreates the Activity after a language change; read it in a change listener. See [RTL on Android](/docs/guides/rtl-on-android).

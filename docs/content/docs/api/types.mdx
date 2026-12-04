@@ -1,0 +1,58 @@
+---
+title: Types
+description: The types the functions return.
+---
+
+All types are exported from `nitro-ui-localize`.
+
+## Locale
+
+```ts
+interface Locale {
+  languageCode: string // 'zh'
+  scriptCode?: string // 'Hant', only when the tag spells it out
+  countryCode: string // 'HK'
+  languageTag: string // 'zh-Hant-HK'
+  isRTL: boolean // whether the language is written right to left
+}
+```
+
+## NumberFormatSettings
+
+```ts
+interface NumberFormatSettings {
+  decimalSeparator: string
+  groupingSeparator: string
+}
+```
+
+## Calendar
+
+```ts
+type Calendar =
+  | 'gregorian' | 'buddhist' | 'coptic' | 'ethiopic' | 'ethiopic-amete-alem' | 'hebrew' | 'indian'
+  | 'islamic' | 'islamic-umm-al-qura' | 'islamic-civil' | 'islamic-tabular' | 'iso8601' | 'japanese' | 'persian'
+```
+
+The same names as react-native-localize.
+
+## Units and directions
+
+```ts
+type TemperatureUnit = 'celsius' | 'fahrenheit'
+type MeasurementSystem = 'metric' | 'us' | 'uk'
+type Weekday = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday'
+type TextDirection = 'ltr' | 'rtl'
+```
+
+## LocalizeSubscription
+
+```ts
+interface LocalizeSubscription {
+  remove: () => void
+}
+```
+
+## LocalizeApi
+
+The return type of `useLocalize()`: every exported function except `addChangeListener` and `useLocalize`, plus `version: number`.

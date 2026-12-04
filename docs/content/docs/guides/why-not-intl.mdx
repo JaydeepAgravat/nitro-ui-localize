@@ -1,0 +1,36 @@
+---
+title: Why not just Intl?
+description: Intl formats values. It cannot tell you the user's settings.
+---
+
+NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** dates, numbers and currencies. It can't tell you the user's **settings**.
+
+Measured with NitroUI 0.3.0 on an iOS 26.5 simulator and an Android 15 emulator. The iOS rows are not yet confirmed on a physical iPhone.
+
+| Need | `Intl` | nitro-ui-localize |
+|---|---|---|
+| The user's language when your translations live in JS | On iOS, `Intl` only reports languages the app bundle declares: a French user of an English-only bundle gets `en-US` | `fr-US` |
+| Ordered list of preferred languages | No `navigator.languages`, one locale only | `getLocales()` |
+| User turned on 24-hour time | Still `h12` / `8 PM` | `uses24HourClock()` is `true` |
+| Temperature unit, first weekday | No `Intl.Locale`, no week info | `getTemperatureUnit()`, `getFirstDayOfWeek()` |
+| Text direction of the app | Not available | `getTextDirection()` |
+| Know when a setting changes | No event | `addChangeListener` |
+| Know that the time zone changed while running | No event, you would have to poll | A change event with the new zone |
+| The user's first language on Android when your app has no native resources for it | `Intl`'s default follows the app's packaged resources: a user with Welsh, then German gets `de-DE` | `cy-GB` |
+
+On iOS, Hermes reads the default locale once per process, so `Intl` calls without a locale never see a language change. The OS restarts the app on a language change anyway.
+
+## Missing Intl APIs
+
+Only `Intl.Collator`, `Intl.DateTimeFormat`, `Intl.NumberFormat` and `Intl.getCanonicalLocales` exist. `Intl.PluralRules`, `RelativeTimeFormat`, `ListFormat`, `DisplayNames`, `Locale` and `Segmenter` are missing on both platforms. i18next plurals need a polyfill: see [With i18next](/docs/guides/i18next).
+
+## Using both
+
+Pass the language you chose to `Intl` instead of relying on its default:
+
+```ts
+import { findBestLanguageTag, getCurrencies } from 'nitro-ui-localize'
+
+const locale = findBestLanguageTag(['en-IN', 'hi-IN'])?.languageTag ?? 'en-IN'
+new Intl.NumberFormat(locale, { style: 'currency', currency: getCurrencies()[0] }).format(1299)
+```

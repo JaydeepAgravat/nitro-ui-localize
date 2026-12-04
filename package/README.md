@@ -2,6 +2,8 @@
 
 The user's languages, region, currencies, time zone, 12/24h clock, units and first weekday for [NitroUI](https://nitro-ui.com) apps, read from the operating system, plus a listener for when they change.
 
+**Docs: https://jaydeepagravat.github.io/nitro-ui-localize/**
+
 Function names follow [`react-native-localize`](https://github.com/zoontek/react-native-localize), so an i18next or Lingui setup moves over by changing the import.
 
 > **Status: 0.x.** Tested on NitroUI 0.3.0 with an iOS 26.5 simulator and Android 11, 15 and 17 emulators. Not yet on physical devices.

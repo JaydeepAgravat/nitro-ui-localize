@@ -1,0 +1,17 @@
+{
+  "title": "nitro-ui-localize",
+  "pages": [
+    "---Getting started---",
+    "index",
+    "installation",
+    "quick-start",
+    "---Guides---",
+    "...guides",
+    "---API reference---",
+    "...api",
+    "---Project---",
+    "platform-support",
+    "development",
+    "releases"
+  ]
+}

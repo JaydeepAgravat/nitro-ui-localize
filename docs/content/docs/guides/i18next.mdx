@@ -1,0 +1,33 @@
+---
+title: With i18next
+description: Plurals need a polyfill in NitroUI's Hermes. Load it before i18next starts.
+---
+
+NitroUI's Hermes has no `Intl.PluralRules`, which i18next needs for plurals. Load the FormatJS polyfill and the plural data for your languages before `i18next.init`:
+
+```sh
+bun add i18next @formatjs/intl-pluralrules
+```
+
+```ts
+import '@formatjs/intl-pluralrules/polyfill-force.js'
+import '@formatjs/intl-pluralrules/locale-data/en.js'
+import '@formatjs/intl-pluralrules/locale-data/ar.js'
+import i18next from 'i18next'
+import { addChangeListener, findBestLanguageTag } from 'nitro-ui-localize'
+
+const pick = () => findBestLanguageTag(['en', 'ar'])?.languageTag ?? 'en'
+
+await i18next.init({ lng: pick(), resources })
+addChangeListener(() => i18next.changeLanguage(pick()))
+
+i18next.t('items', { count: 3 }) // the Arabic "few" form
+```
+
+Use `polyfill-force.js`, not `polyfill.js`: there is no native implementation to detect.
+
+The example app's `__tests__/i18next.harness.ts` runs this recipe on iOS and Android. It fails once NitroUI ships `Intl.PluralRules`, which is the signal to drop the polyfill.
+
+## Lingui and others
+
+Any library that takes a locale string works the same way: pass `findBestLanguageTag(yourLanguages)?.languageTag`, and switch in `addChangeListener`. Libraries that format plurals with `Intl.PluralRules` need the same polyfill.

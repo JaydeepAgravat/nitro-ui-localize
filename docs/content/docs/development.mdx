@@ -1,0 +1,38 @@
+---
+title: Development
+description: Build, test and change the package.
+---
+
+The repository has the package in `package/`, an example app with the tests in `example/`, and these docs in `docs/`.
+
+```sh
+bun install
+bun run typecheck   # generates the Nitro bindings, then runs tsc
+bun run test        # unit tests for findBestLanguageTag
+
+cd example
+bun install
+bun run start       # then press i or a
+bun run test:ios    # harness tests inside the app on a simulator
+bun run test:android
+```
+
+The example app shows every value and re-renders when a setting changes. It installs the package with `file:`, which copies it, so run `bun install --force` in `example/` after changing the package.
+
+## Tests that change device settings
+
+On Android, `__tests__/settings.android.harness.tsx` changes real device settings (24-hour clock, time zone, per-app languages) through `adb`, via the host server in `example/test-server/settings.ts`, and resets them afterwards. With several devices connected, set `ANDROID_SERIAL` to the one passed to `--device`.
+
+The example builds with `android:supportsRtl="true"`. `LOCALIZE_SUPPORTS_RTL=false bun run test:android` builds it without, as in NitroUI's template, and the RTL tests expect `'ltr'`.
+
+iOS settings are checked by hand.
+
+## These docs
+
+```sh
+cd docs
+bun install
+bun run dev
+```
+
+Pages are MDX files in `docs/content/docs`. A push to `main` that changes `docs/` publishes the site to GitHub Pages.

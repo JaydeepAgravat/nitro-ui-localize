@@ -1,0 +1,29 @@
+---
+title: RTL on Android
+description: Android mirrors the app only when the manifest allows it.
+---
+
+Add `android:supportsRtl="true"` to `<application>` if your app supports right-to-left languages:
+
+```xml title="android/app/src/main/AndroidManifest.xml"
+<application android:supportsRtl="true" ...>
+```
+
+NitroUI's app template does not set it. Without it Android lays the app out left to right for every language.
+
+`getTextDirection()` reports the direction the UI is actually laid out in:
+
+| Manifest | Arabic app language: `getTextDirection()` | `getLocales()[0].isRTL` |
+|---|---|---|
+| `supportsRtl="true"` | `'rtl'` | `true` |
+| Not set | `'ltr'` | `true` |
+
+To ask whether the language itself is written right to left, use `getLocales()[0].isRTL`.
+
+On iOS, `getTextDirection()` is `UIApplication.shared.userInterfaceLayoutDirection`.
+
+RTL layout itself (`start`/`end`, mirroring of views) belongs to NitroUI core: [margelo/nitro-ui#879](https://github.com/margelo/nitro-ui/issues/879).
+
+<Callout title="Changed in 0.3.0">
+Before 0.3.0, Android returned `'rtl'` for Arabic even without `supportsRtl`.
+</Callout>

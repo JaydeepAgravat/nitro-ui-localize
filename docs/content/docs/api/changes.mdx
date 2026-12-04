@@ -1,0 +1,29 @@
+---
+title: Changes
+description: addChangeListener and useLocalize.
+---
+
+See [React to changes](/docs/guides/react-to-changes) for what fires an event on each platform.
+
+## addChangeListener(listener)
+
+```ts
+addChangeListener(listener: () => void): LocalizeSubscription
+```
+
+Calls `listener` when any localization setting changes. Read the values again inside it. Call `remove()` on the result when you no longer need it; calling it twice is harmless.
+
+All listeners share one native subscription, which starts with the first listener and stops after the last `remove()`. If one listener throws, the others still run and the first error is rethrown afterwards.
+
+## useLocalize()
+
+```ts
+useLocalize(): LocalizeApi
+```
+
+Returns every function on this page and the previous ones, plus `version`, and re-renders the component when a setting changes. The object stays the same between changes, so it can be a dependency of `useMemo` and `useEffect`. `version` goes up by one for each change event.
+
+```tsx
+const localize = useLocalize()
+const formatter = useMemo(() => new Intl.NumberFormat(localize.getLocales()[0]?.languageTag), [localize])
+```
