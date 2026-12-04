@@ -10,6 +10,7 @@
 ### Other
 
 - README: a table of where the behavior differs from react-native-localize, an "RTL on Android" section, and the rule that NitroUI links only the app's own dependencies. A new "Why not just `Intl`?" row: on Android, `Intl`'s default locale follows the app's packaged resources, not the user's first language.
+- 0.3.0-rc.0 was installed from npm into a new NitroUI 0.3.0 app (the plain template, without `supportsRtl`) and passed the same harness: 37 tests on Android 15, 25 on the iOS 26.5 simulator.
 - Example app: builds with `android:supportsRtl="true"`, or without it when `LOCALIZE_SUPPORTS_RTL=false`. Tests for both fixes fail on 0.2.0 and pass now. Emulators: 37 tests run and pass on Android 15 (with and without `supportsRtl`) and 17, 29 on Android 11 (8 per-app language tests need Android 13 and log "skipped"). 25 pass on an iOS 26.5 simulator.
 
 ## 0.2.0 (2026-12-03)
