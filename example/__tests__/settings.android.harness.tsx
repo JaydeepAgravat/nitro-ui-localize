@@ -10,6 +10,7 @@ let perAppLocales = false
 let rtlBuild = true
 
 let events = 0
+let eventTags: (string | undefined)[] = []
 let subscription: Localize.LocalizeSubscription | undefined
 let startTag: string | undefined
 
@@ -22,8 +23,10 @@ beforeAll(async () => {
 
 beforeEach(() => {
   events = 0
+  eventTags = []
   subscription = Localize.addChangeListener(() => {
     events++
+    eventTags.push(Localize.getLocales()[0]?.languageTag)
   })
 })
 
@@ -113,9 +116,13 @@ describe('per-app languages', () => {
     console.log(`Intl default locale: ${new Intl.DateTimeFormat().resolvedOptions().locale}`)
     expect(Localize.getCountry()).toBe('GB')
     expect(Localize.getCurrencies()[0]).toBe('GBP')
+    // Germany would give ',' and 'metric'.
+    expect(Localize.getNumberFormatSettings().decimalSeparator).toBe('.')
+    expect(Localize.getMeasurementSystem()).toBe('uk')
     expect(Localize.findBestLanguageTag(['de', 'cy'])?.languageTag).toBe('cy')
     expect(Localize.getAppLanguage()).toBe('cy-GB')
-    await waitFor(() => expect(events).toBeGreaterThan(0), WAIT)
+    // An event for this change, not a late one from the previous test.
+    await waitFor(() => expect(eventTags).toContain('cy-GB'), WAIT)
   }, 15_000)
 
   it('takes the text direction from the layout, not from the first language', async () => {

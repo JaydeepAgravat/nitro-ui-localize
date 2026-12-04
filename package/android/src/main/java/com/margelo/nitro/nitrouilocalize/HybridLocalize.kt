@@ -242,7 +242,7 @@ class HybridLocalize : HybridLocalizeSpec() {
 internal class LocalizeValues(private val context: Context) {
   // The user's order. configuration.locales moves the language that best matches the app's own
   // resources to the front; the process default keeps the user's order and still starts with a
-  // per-app language when one is set.
+  // per-app language when one is set. App code that calls Locale.setDefault(x) puts x first.
   private val userLocales: LocaleList
     get() = LocaleList.getDefault()
 

@@ -119,7 +119,7 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 | `setAppLanguage`, `getAppLanguage` | Rejects, `undefined` | ✅ Android 13+, live. Rejects before 13 |
 | Change listener | ✅ checked by hand on the simulator: Settings > Temperature changed while the app ran. Changing the language restarts an iOS app | ✅ time zone, 24h, per-app language, tested automatically |
 
-Minimum iOS 16, Android 8. Not yet tested: physical devices, iOS 16–18, Android 8–10, 12–14 and 16.
+Minimum iOS 16, Android 8. Not yet tested: physical devices, the language order on Android 8 to 12 (the per-app tests need Android 13), iOS 16 to 18, Android 8 to 10, 12 to 14 and 16.
 
 ### Tested versions
 
@@ -152,11 +152,11 @@ async function chooseLanguage(tag: string | undefined) {
 
 On Android the change event for a language change comes from the Activity being recreated. If your app declares `android:configChanges` with `locale` or `layoutDirection`, the Activity is not recreated and no event fires: read the values again yourself after `setAppLanguage` resolves.
 
+`setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. iOS has no API to set an app's language, so it always rejects. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on those platforms.
+
 ### RTL on Android
 
 Add `android:supportsRtl="true"` to `<application>` in `android/app/src/main/AndroidManifest.xml` if your app supports right-to-left languages. NitroUI's app template does not set it. Without it Android lays the app out left to right, and `getTextDirection()` says `'ltr'`.
-
-`setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. iOS has no API to set an app's language, so it always rejects. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on those platforms.
 
 ## What this library does not do
 
@@ -176,10 +176,10 @@ Where the behavior differs:
 
 | | nitro-ui-localize | react-native-localize |
 |---|---|---|
-| Android, app without native resources for the user's first language | `getLocales()`, `getCountry()`, currencies, separators and units follow the user's first language | Region values follow the language Android matched to the app's resources |
+| Android, app without native resources for the user's first language | `getCountry()`, separators and units follow the user's first language, like `getLocales()` | `getCountry()`, separators and temperature unit follow the language Android matched to the app's resources. `getLocales()` and currencies keep the user's order |
 | `getLocales()` when the OS reports none | One entry, `en` with the device region | Can be empty on iOS |
 | `getCalendar()` on Android | The region's calendar or the user's choice, for example `'buddhist'` | Always `'gregorian'` |
-| `usesMetricSystem()` on Android | Reads the measurement-system regional preference | Region list only |
+| `usesMetricSystem()` on Android | ICU's data for the region (also `-u-rg-`), and `getMeasurementSystem()` tells `'uk'` apart | A list of three regions |
 | `usesAutoDateAndTime()`, `usesAutoTimeZone()` when the setting does not exist | `undefined` | `false` |
 | `openAppLanguageSettings()` on iOS | Opens the app's Settings page | Rejects |
 | `openAppLanguageSettings()` on Android with no Activity | Opens from the app context, or rejects | Resolves without opening anything |
