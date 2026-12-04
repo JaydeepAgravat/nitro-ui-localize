@@ -14,4 +14,9 @@ export async function sdk() {
   return Number(await setting('/android/sdk'))
 }
 
+/** Whether the app was built with android:supportsRtl="true". */
+export async function supportsRtl() {
+  return (await setting('/android/supports-rtl')) === 'true'
+}
+
 export const WAIT = { timeout: 10_000, interval: 100 }

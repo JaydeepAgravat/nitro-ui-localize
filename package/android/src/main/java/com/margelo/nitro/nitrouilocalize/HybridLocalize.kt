@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
@@ -239,19 +240,21 @@ class HybridLocalize : HybridLocalizeSpec() {
 
 /** Reads every value fresh, so a change is visible on the next call. */
 internal class LocalizeValues(private val context: Context) {
-  private val configLocales: LocaleList
-    get() = context.resources.configuration.locales
+  // The user's order. configuration.locales moves the language that best matches the app's own
+  // resources to the front; the process default keeps the user's order and still starts with a
+  // per-app language when one is set.
+  private val userLocales: LocaleList
+    get() = LocaleList.getDefault()
 
   private val primary: JavaLocale
-    get() = configLocales[0] ?: JavaLocale.getDefault()
+    get() = userLocales[0] ?: JavaLocale.getDefault()
 
   fun locales(): List<Locale> {
     val fallbackCountry = country()
     val seen = mutableSetOf<String>()
     val result = mutableListOf<Locale>()
-    // The configuration's list follows the per-app language when one is set.
-    for (i in 0 until configLocales.size()) {
-      val locale = configLocales[i]
+    for (i in 0 until userLocales.size()) {
+      val locale = userLocales[i]
       val language = languageCode(locale)
       val script = locale.script.ifEmpty { null }
       val country = locale.country.ifEmpty { fallbackCountry }
@@ -268,9 +271,10 @@ internal class LocalizeValues(private val context: Context) {
 
   fun currencies(): List<String> {
     val codes = linkedSetOf<String>()
-    for (i in 0 until configLocales.size()) {
+    val locales = userLocales
+    for (i in 0 until locales.size()) {
       try {
-        Currency.getInstance(configLocales[i])?.currencyCode?.let(codes::add)
+        Currency.getInstance(locales[i])?.currencyCode?.let(codes::add)
       } catch (_: IllegalArgumentException) {
         // A locale without a region has no currency.
       }
@@ -337,6 +341,9 @@ internal class LocalizeValues(private val context: Context) {
   fun timeZone(): String = TimeZone.getDefault().id
 
   fun textDirection(): TextDirection {
+    // Views mirror only when the manifest sets android:supportsRtl="true" (View.hasRtlSupport),
+    // while the configuration's direction follows the locale alone.
+    if ((context.applicationInfo.flags and ApplicationInfo.FLAG_SUPPORTS_RTL) == 0) return TextDirection.LTR
     val configuration = (LocalizeModule.activity.get() ?: context).resources.configuration
     return if (configuration.layoutDirection == LayoutDirection.RTL) TextDirection.RTL else TextDirection.LTR
   }

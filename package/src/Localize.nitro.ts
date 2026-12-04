@@ -34,7 +34,7 @@ export interface LocalizeSubscription {
  * Reads the user's localization settings from the operating system.
  *
  * iOS reads Foundation's `Locale` and `TimeZone`. Android reads the
- * configuration's `LocaleList`, ICU and the system settings.
+ * process's default `LocaleList` (the user's order), ICU and the system settings.
  */
 @iOS({ language: 'swift', implementation: { className: 'HybridLocalize' } })
 @Android({ language: 'kotlin', implementation: { className: 'HybridLocalize' } })

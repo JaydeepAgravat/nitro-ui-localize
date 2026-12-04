@@ -14,6 +14,8 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    // LOCALIZE_SUPPORTS_RTL=false builds the NitroUI template's state (no android:supportsRtl) for the tests.
+    manifestPlaceholders["supportsRtl"] = providers.environmentVariable("LOCALIZE_SUPPORTS_RTL").getOrElse("true")
   }
   signingConfigs {
     getByName("debug") {

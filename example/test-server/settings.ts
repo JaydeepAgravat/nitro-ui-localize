@@ -3,7 +3,7 @@
 // It only runs the fixed adb commands below.
 
 const port = Number(process.env.PORT ?? 9878)
-const appId = 'com.example.localizeexample'
+const appId = process.env.APP_ID ?? 'com.example.localizeexample'
 
 async function run(args: string[]) {
   const process = Bun.spawn(['adb', ...args], { stdout: 'pipe', stderr: 'pipe' })
@@ -89,6 +89,10 @@ const routes: Record<string, (params: URLSearchParams) => Promise<string>> = {
     await save()
     await shell('settings', 'put', 'global', 'auto_time_zone', '0')
     return shell('cmd', 'alarm', 'set-timezone', id)
+  },
+  // What the build used for android:supportsRtl (see android/app/build.gradle.kts).
+  async '/android/supports-rtl'() {
+    return process.env.LOCALIZE_SUPPORTS_RTL === 'false' ? 'false' : 'true'
   },
   '/reset': reset,
 }
