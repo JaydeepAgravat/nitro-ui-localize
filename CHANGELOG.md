@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 (2026-12-04)
+
+### Breaking (Android)
+
+- `getTextDirection()` now returns `'ltr'` when the app does not set `android:supportsRtl="true"`. Before, it returned `'rtl'` for a right-to-left language although Android laid the app out left to right. Migration: add `android:supportsRtl="true"` to `<application>` if your app supports RTL. To ask whether the language itself is right-to-left, use `getLocales()[0].isRTL`.
+- `getLocales()` now returns the languages in the user's order. Before, Android moved the language that best matched the app's packaged resources to the front, so a user with Welsh, then German could get German first. `getCountry()`, `getCurrencies()`, `getCalendar()`, `getNumberFormatSettings()`, `getTemperatureUnit()`, `getMeasurementSystem()` and `getFirstDayOfWeek()` now follow the user's first language too. A per-app language still comes first. Migration: nothing if you pick the language with `findBestLanguageTag(yourLanguages)`. If you used `getLocales()[0]` as "the language my native resources loaded", that is no longer what it means.
+
+### Other
+
+- README: a table of where the behavior differs from react-native-localize, an "RTL on Android" section, and the rule that NitroUI links only the app's own dependencies. A new "Why not just `Intl`?" row: on Android, `Intl`'s default locale follows the app's packaged resources, not the user's first language.
+- Example app: builds with `android:supportsRtl="true"`, or without it when `LOCALIZE_SUPPORTS_RTL=false`. Tests for both fixes fail on 0.2.0 and pass now. Emulators: 37 tests run and pass on Android 15 (with and without `supportsRtl`) and 17, 29 on Android 11 (8 per-app language tests need Android 13 and log "skipped"). 25 pass on an iOS 26.5 simulator.
+
 ## 0.2.0 (2026-12-03)
 
 - New: `setAppLanguage(tag)` and `getAppLanguage()` set and read this app's language on Android 13+, live, the same setting as the system's per-app language page. They reject and return `undefined` on iOS and older Android, where `openAppLanguageSettings()` stays the way.

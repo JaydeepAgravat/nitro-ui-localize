@@ -14,6 +14,8 @@ bun add nitro-ui-localize
 
 `bun install` runs `nitro-ui prepare`, which links the module. Rebuild the app.
 
+NitroUI links only the app's own `dependencies`. If your library wraps nitro-ui-localize, the app must list nitro-ui-localize in its `dependencies` too.
+
 ## Usage
 
 ```ts
@@ -66,7 +68,7 @@ All getters are synchronous.
 
 | Function | Returns | Example |
 |---|---|---|
-| `getLocales()` | The user's preferred languages, most preferred first | `[{ languageTag: 'hi-IN', languageCode: 'hi', countryCode: 'IN', isRTL: false }, …]` |
+| `getLocales()` | The user's preferred languages in the user's order, also when your app has no native resources for the first one | `[{ languageTag: 'hi-IN', languageCode: 'hi', countryCode: 'IN', isRTL: false }, …]` |
 | `getCountry()` | Device region | `'IN'` |
 | `getCurrencies()` | Currencies of the region and preferred languages | `['INR', 'USD']` |
 | `getCalendar()` | Calendar | `'gregorian'`, `'buddhist'` |
@@ -87,7 +89,7 @@ All getters are synchronous.
 | `addChangeListener(fn)` | Calls `fn` when any setting above changes | `{ remove() }` |
 | `useLocalize()` | The API, re-rendering on change | |
 
-`getTextDirection()` is the direction your app's UI uses. It can differ from `getLocales()[0].isRTL`, for example when the app does not declare RTL support.
+`getTextDirection()` is the direction your app's UI is laid out in. On Android, views mirror only when the manifest has `android:supportsRtl="true"` on `<application>`. Without it this returns `'ltr'` even for Arabic, while `getLocales()[0].isRTL` is still `true`.
 
 ## Why not just `Intl`?
 
@@ -102,6 +104,7 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 | Text direction of the app | ❌ | ✅ |
 | Know when a setting changes | ❌ | ✅ `addChangeListener` |
 | Know that the time zone changed while running | ❌ no event, you would have to poll | ✅ change event with the new zone |
+| The user's first language on Android when your app has no native resources for it | ❌ `Intl`'s default follows the app's packaged resources: a user with Welsh, then German gets `de-DE` (measured on an Android 15 emulator) | ✅ `cy-GB` |
 
 `Intl.PluralRules`, `RelativeTimeFormat`, `ListFormat` and `DisplayNames` are also missing on both platforms, so i18next plurals need a polyfill such as `@formatjs/intl-pluralrules`.
 
@@ -122,6 +125,7 @@ Minimum iOS 16, Android 8. Not yet tested: physical devices, iOS 16–18, Androi
 
 | nitro-ui-localize | NitroUI | nitro-core | iOS (simulator) | Android (emulator) | Date |
 |---|---|---|---|---|---|
+| 0.3.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-04 |
 | 0.2.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-03 |
 | 0.1.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 15, 17 | 2026-12-02 |
 
@@ -148,6 +152,10 @@ async function chooseLanguage(tag: string | undefined) {
 
 On Android the change event for a language change comes from the Activity being recreated. If your app declares `android:configChanges` with `locale` or `layoutDirection`, the Activity is not recreated and no event fires: read the values again yourself after `setAppLanguage` resolves.
 
+### RTL on Android
+
+Add `android:supportsRtl="true"` to `<application>` in `android/app/src/main/AndroidManifest.xml` if your app supports right-to-left languages. NitroUI's app template does not set it. Without it Android lays the app out left to right, and `getTextDirection()` says `'ltr'`.
+
 `setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. iOS has no API to set an app's language, so it always rejects. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on those platforms.
 
 ## What this library does not do
@@ -164,6 +172,21 @@ On Android the change event for a language change comes from the Activity being 
 
 Same names and return shapes for `getLocales`, `getCountry`, `getCurrencies`, `getCalendar`, `getNumberFormatSettings`, `getTemperatureUnit`, `getTimeZone`, `uses24HourClock`, `usesMetricSystem`, `usesAutoDateAndTime`, `usesAutoTimeZone`, `findBestLanguageTag` and `openAppLanguageSettings`. New here: `getMeasurementSystem`, `getFirstDayOfWeek`, `getTextDirection`, `getAppLanguage`, `setAppLanguage`, `addChangeListener`, and a `useLocalize()` that re-renders on change.
 
+Where the behavior differs:
+
+| | nitro-ui-localize | react-native-localize |
+|---|---|---|
+| Android, app without native resources for the user's first language | `getLocales()`, `getCountry()`, currencies, separators and units follow the user's first language | Region values follow the language Android matched to the app's resources |
+| `getLocales()` when the OS reports none | One entry, `en` with the device region | Can be empty on iOS |
+| `getCalendar()` on Android | The region's calendar or the user's choice, for example `'buddhist'` | Always `'gregorian'` |
+| `usesMetricSystem()` on Android | Reads the measurement-system regional preference | Region list only |
+| `usesAutoDateAndTime()`, `usesAutoTimeZone()` when the setting does not exist | `undefined` | `false` |
+| `openAppLanguageSettings()` on iOS | Opens the app's Settings page | Rejects |
+| `openAppLanguageSettings()` on Android with no Activity | Opens from the app context, or rejects | Resolves without opening anything |
+| `getCountry()` on Xiaomi (MIUI) | The locale's region | The MIUI region setting |
+| Latin America (`419`) | `es-UN` on iOS, `es-419` on Android | `es-UN` on both |
+| `getTemperatureUnit()` on the iOS simulator | Follows Settings > Temperature | The region's default |
+
 ## Development
 
 ```sh
@@ -178,7 +201,7 @@ bun run test:ios    # harness tests inside the app on a simulator
 bun run test:android
 ```
 
-On Android, `__tests__/settings.android.harness.ts` changes real device settings (24-hour clock, time zone, per-app languages) through `adb`, via the host server in `example/test-server/settings.ts`, and resets them afterwards. With several devices connected, set `ANDROID_SERIAL` to the one passed to `--device`. iOS settings are checked by hand.
+On Android, `__tests__/settings.android.harness.tsx` changes real device settings (24-hour clock, time zone, per-app languages) through `adb`, via the host server in `example/test-server/settings.ts`, and resets them afterwards. With several devices connected, set `ANDROID_SERIAL` to the one passed to `--device`. The example builds with `android:supportsRtl="true"`. `LOCALIZE_SUPPORTS_RTL=false bun run test:android` builds it without, as in NitroUI's template, and the RTL tests expect `'ltr'`. iOS settings are checked by hand.
 
 The example app shows every value and re-renders when a setting changes. It installs the package with `file:`, which copies it, so run `bun install --force` in `example/` after changing the package.
 
