@@ -20,7 +20,7 @@ The user's preferred languages, most preferred first, in the user's order. A per
 ]
 ```
 
-- `languageTag` is built as `language[-Script]-REGION`. A language without a region gets the device region, so a French user in the US gets `fr-US`.
+- `languageTag` is built as `language[-Script]-REGION`. A language without a region gets the device region, so a French user in the US gets `fr-US`. On Android the device region is the region of the first language that has one.
 - `scriptCode` is present only when the tag spells it out, for example `zh-Hant-HK`.
 - `isRTL` is about the language. For the layout, use [`getTextDirection()`](/docs/api/region-and-formats#gettextdirection).
 - Never empty: if the OS reports nothing, one `en` entry with the device region.
@@ -48,4 +48,4 @@ findBestLanguageTag(['fr']) // undefined
 getCountry(): string
 ```
 
-The device region as an ISO 3166 code, for example `'IN'`. iOS reads the region setting. Android reads the region of the user's first language. `'US'` when there is none.
+The device region as an ISO 3166 code, for example `'IN'`. iOS reads the region setting. Android reads the region of the user's first language. If that language has none, for example after `setAppLanguage('de')`, the region of the next language that has one. `'US'` when none has.

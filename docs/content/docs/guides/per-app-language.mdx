@@ -44,6 +44,8 @@ Pass `undefined` to follow the system languages again.
 | `openAppLanguageSettings()` | Opens the app's page in Settings | Opens the system per-app language page | Rejects |
 | After a change | The app restarts | `getLocales()[0]` is the chosen language | |
 
+A bare tag such as `'de'` keeps the device region: `getLocales()[0]` is `de-IN` on a device in India.
+
 `setAppLanguage` rejects a tag that is not valid BCP 47, including one Android would silently shorten (`en-US-x!` would become `en-US`).
 
 `setAppLanguage` works without `localeConfig` (tested on Android 15 and 17), but the system page only lists the app when it has one. Keep your own choice in JS too (for example with `nitro-mmkv`) if you also need it on iOS and older Android.

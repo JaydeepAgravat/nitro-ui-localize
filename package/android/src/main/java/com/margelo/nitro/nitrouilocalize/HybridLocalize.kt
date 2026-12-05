@@ -14,7 +14,6 @@ import android.os.LocaleList
 import android.os.Looper
 import android.provider.Settings
 import android.text.TextUtils
-import android.text.format.DateFormat
 import android.util.LayoutDirection
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
@@ -246,8 +245,28 @@ internal class LocalizeValues(private val context: Context) {
   private val userLocales: LocaleList
     get() = LocaleList.getDefault()
 
+  // The first language. Without a region (an app language such as "de") it gets the device region,
+  // so units and the first weekday follow the device, as on iOS, not the language's home country.
   private val primary: JavaLocale
-    get() = userLocales[0] ?: JavaLocale.getDefault()
+    get() {
+      val first = userLocales[0] ?: JavaLocale.getDefault()
+      if (first.country.isNotEmpty()) return first
+      val region = regionOf(userLocales) ?: return first
+      return try {
+        JavaLocale.Builder().setLocale(first).setRegion(region).build()
+      } catch (_: java.util.IllformedLocaleException) {
+        first
+      }
+    }
+
+  // The region of the first language that has one. The system languages after an app language do.
+  private fun regionOf(locales: LocaleList): String? {
+    for (i in 0 until locales.size()) {
+      val country = locales[i].country
+      if (country.isNotEmpty()) return country
+    }
+    return null
+  }
 
   fun locales(): List<Locale> {
     val fallbackCountry = country()
@@ -267,7 +286,7 @@ internal class LocalizeValues(private val context: Context) {
     return result
   }
 
-  fun country(): String = primary.country.ifEmpty { "US" }
+  fun country(): String = regionOf(userLocales) ?: "US"
 
   fun currencies(): List<String> {
     val codes = linkedSetOf<String>()
@@ -314,6 +333,12 @@ internal class LocalizeValues(private val context: Context) {
   }
 
   fun measurementSystem(): MeasurementSystem {
+    // The "-u-ms-" measurement preference. ICU's LocaleData picks by region and does not read it.
+    when (primary.getUnicodeLocaleType("ms")) {
+      "metric" -> return MeasurementSystem.METRIC
+      "ussystem" -> return MeasurementSystem.US
+      "uksystem" -> return MeasurementSystem.UK
+    }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       return when (android.icu.util.LocaleData.getMeasurementSystem(android.icu.util.ULocale.forLocale(primary))) {
         android.icu.util.LocaleData.MeasurementSystem.US -> MeasurementSystem.US
@@ -348,7 +373,23 @@ internal class LocalizeValues(private val context: Context) {
     return if (configuration.layoutDirection == LayoutDirection.RTL) TextDirection.RTL else TextDirection.LTR
   }
 
-  fun uses24HourClock(): Boolean = DateFormat.is24HourFormat(context)
+  // The rule of DateFormat.is24HourFormat(context), with the user's first language. Without a
+  // setting the framework asks configuration.locale, the language matched to the app's resources.
+  fun uses24HourClock(): Boolean {
+    val setting = Settings.System.getString(context.contentResolver, Settings.System.TIME_12_24)
+    if (setting != null) return setting == "24"
+    val format = java.text.DateFormat.getTimeInstance(java.text.DateFormat.LONG, primary)
+    return format is java.text.SimpleDateFormat && hasUnquoted(format.toPattern(), 'H')
+  }
+
+  // Like the framework's hidden DateFormat.hasDesignator: text between single quotes is literal.
+  private fun hasUnquoted(pattern: String, designator: Char): Boolean {
+    var quoted = false
+    for (c in pattern) {
+      if (c == '\'') quoted = !quoted else if (!quoted && c == designator) return true
+    }
+    return false
+  }
 
   fun globalSetting(name: String): Boolean? =
     try {

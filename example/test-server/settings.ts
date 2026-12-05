@@ -73,8 +73,10 @@ const routes: Record<string, (params: URLSearchParams) => Promise<string>> = {
   },
   async '/android/24h'(params) {
     const value = params.get('value')
-    if (value !== '12' && value !== '24') throw new Error('value must be 12 or 24')
+    if (value !== '12' && value !== '24' && value !== 'locale') throw new Error('value must be 12, 24 or locale')
     await save()
+    // "locale" is Settings > Date & time > "Use locale default": the setting is removed.
+    if (value === 'locale') return shell('settings', 'delete', 'system', 'time_12_24')
     return shell('settings', 'put', 'system', 'time_12_24', value)
   },
   async '/android/app-locales'(params) {

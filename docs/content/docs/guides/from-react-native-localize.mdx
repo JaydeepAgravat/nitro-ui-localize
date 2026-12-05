@@ -23,7 +23,9 @@ Not here: `ServerLanguagesProvider` (no web or server rendering in NitroUI) and 
 | Android, app without native resources for the user's first language | `getCountry()`, separators and units follow the user's first language, like `getLocales()` | `getCountry()`, separators and temperature unit follow the language Android matched to the app's resources. `getLocales()` and currencies keep the user's order |
 | `getLocales()` when the OS reports none | One entry, `en` with the device region | Can be empty on iOS |
 | `getCalendar()` on Android | The region's calendar or the user's choice, for example `'buddhist'` | Always `'gregorian'` |
-| `usesMetricSystem()` on Android | ICU's data for the region (also `-u-rg-`), and `getMeasurementSystem()` tells `'uk'` apart | A list of three regions |
+| `usesMetricSystem()` on Android | ICU's data for the region (also `-u-rg-`), or the `-u-ms-` preference, and `getMeasurementSystem()` tells `'uk'` apart | A list of three regions |
+| `uses24HourClock()` on Android when the 24-hour switch follows the locale | The user's first language | The language Android matched to the app's resources |
+| `getCountry()` on Android when the first language has no region (for example after `setAppLanguage('de')`) | The region of the next language that has one | `'US'` |
 | `usesAutoDateAndTime()`, `usesAutoTimeZone()` when the setting does not exist | `undefined` | `false` |
 | `openAppLanguageSettings()` on iOS | Opens the app's Settings page | Rejects |
 | `openAppLanguageSettings()` on Android with no Activity | Opens from the app context, or rejects | Resolves without opening anything |

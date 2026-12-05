@@ -33,7 +33,7 @@ getNumberFormatSettings(): NumberFormatSettings
 getTemperatureUnit(): 'celsius' | 'fahrenheit'
 ```
 
-Follows the user's preference: Settings > General > Language & Region > Temperature on iOS, the `-u-mu-` regional preference on Android 13+. Otherwise the region's default.
+Follows the user's preference: Settings > General > Language & Region > Temperature on iOS, the `-u-mu-` regional preference on Android 13+. Otherwise the region's default. When the first language has no region, the device region counts.
 
 ## getMeasurementSystem() and usesMetricSystem()
 
@@ -42,13 +42,15 @@ getMeasurementSystem(): 'metric' | 'us' | 'uk'
 usesMetricSystem(): boolean // getMeasurementSystem() !== 'us'
 ```
 
+Follows the `-u-ms-` measurement preference on Android, otherwise the region's default. When the first language has no region, the device region counts.
+
 ## getFirstDayOfWeek()
 
 ```ts
 getFirstDayOfWeek(): Weekday // 'sunday' ... 'saturday'
 ```
 
-Follows the user's first-day preference (iOS Settings, Android's `-u-fw-` regional preference), otherwise the region's default.
+Follows the user's first-day preference (iOS Settings, Android's `-u-fw-` regional preference), otherwise the region's default. When the first language has no region, the device region counts.
 
 ## getTimeZone()
 
@@ -64,7 +66,7 @@ The IANA time zone, for example `'Asia/Kolkata'`.
 uses24HourClock(): boolean
 ```
 
-Follows the user's 24-hour switch, not only the region's default.
+Follows the user's 24-hour switch, not only the region's default. On Android, when the switch is set to the locale default, the user's first language decides.
 
 ## usesAutoDateAndTime() and usesAutoTimeZone()
 

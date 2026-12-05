@@ -136,4 +136,63 @@ describe('per-app languages', () => {
     // The app's resources resolve to Arabic, so the views mirror when the build allows it.
     await waitFor(() => expect(Localize.getTextDirection()).toBe(rtlBuild ? 'rtl' : 'ltr'), WAIT)
   }, 15_000)
+
+  // With the 24-hour switch on "use locale default", Android answers for the language matched to
+  // the app's resources (English here, since the app has no Welsh). Welsh uses a 24-hour clock.
+  it("takes the clock from the user's first language when the switch follows the locale", async () => {
+    if (skipBelow13()) return
+    await setting('/android/24h', { value: 'locale' })
+    await setting('/android/app-locales', { tags: 'cy-GB,en-US' })
+    await waitFor(
+      () => expect(Localize.getLocales().map((locale) => locale.languageTag).slice(0, 2)).toEqual(['cy-GB', 'en-US']),
+      WAIT,
+    )
+    await waitFor(() => expect(Localize.uses24HourClock()).toBe(true), WAIT)
+    // The control: English (US) first gives 12 hours, so the value follows the first language.
+    await setting('/android/app-locales', { tags: 'en-US,cy-GB' })
+    await waitFor(() => expect(Localize.getLocales()[0]?.languageTag).toBe('en-US'), WAIT)
+    await waitFor(() => expect(Localize.uses24HourClock()).toBe(false), WAIT)
+  }, 25_000)
+
+  // setAppLanguage('de') gives a first language without a region. The next language stands in
+  // for the system language, so the test does not depend on the emulator's own language.
+  it('gives a language without a region the device region', async () => {
+    if (skipBelow13()) return
+    await setting('/android/app-locales', { tags: 'de,en-IN' })
+    await waitFor(
+      () => expect(Localize.getLocales().map((locale) => locale.languageTag).slice(0, 2)).toEqual(['de-IN', 'en-IN']),
+      WAIT,
+    )
+    expect(Localize.getCountry()).toBe('IN')
+    expect(Localize.getAppLanguage()).toBe('de')
+    expect(Localize.getNumberFormatSettings().decimalSeparator).toBe(',')
+    expect(Localize.findBestLanguageTag(['en', 'de'])?.languageTag).toBe('de')
+    // India's first weekday, not Germany's Monday.
+    expect(Localize.getFirstDayOfWeek()).toBe('sunday')
+  }, 15_000)
+
+  it("takes units from the device region, not the language's home country", async () => {
+    if (skipBelow13()) return
+    await setting('/android/app-locales', { tags: 'de,en-US' })
+    await waitFor(
+      () => expect(Localize.getLocales().map((locale) => locale.languageTag).slice(0, 2)).toEqual(['de-US', 'en-US']),
+      WAIT,
+    )
+    await waitFor(() => expect(Localize.getTemperatureUnit()).toBe('fahrenheit'), WAIT)
+    expect(Localize.getMeasurementSystem()).toBe('us')
+    expect(Localize.usesMetricSystem()).toBe(false)
+    expect(Localize.getFirstDayOfWeek()).toBe('sunday')
+  }, 15_000)
+
+  it('reads the -u-ms- measurement preference', async () => {
+    if (skipBelow13()) return
+    await setting('/android/app-locales', { tags: 'en-US-u-ms-metric' })
+    await waitFor(() => expect(Localize.getLocales()[0]?.languageTag).toBe('en-US'), WAIT)
+    await waitFor(() => expect(Localize.getMeasurementSystem()).toBe('metric'), WAIT)
+    expect(Localize.usesMetricSystem()).toBe(true)
+    console.log(`temperature with -u-ms-metric: ${Localize.getTemperatureUnit()}`)
+    await setting('/android/app-locales', { tags: 'en-GB-u-ms-ussystem' })
+    await waitFor(() => expect(Localize.getLocales()[0]?.languageTag).toBe('en-GB'), WAIT)
+    await waitFor(() => expect(Localize.getMeasurementSystem()).toBe('us'), WAIT)
+  }, 25_000)
 })

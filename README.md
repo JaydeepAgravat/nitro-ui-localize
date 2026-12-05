@@ -73,7 +73,7 @@ All getters are synchronous.
 | Function | Returns | Example |
 |---|---|---|
 | `getLocales()` | The user's preferred languages in the user's order, also when your app has no native resources for the first one | `[{ languageTag: 'hi-IN', languageCode: 'hi', countryCode: 'IN', isRTL: false }, …]` |
-| `getCountry()` | Device region | `'IN'` |
+| `getCountry()` | Device region. On Android, the region of the first language that has one | `'IN'` |
 | `getCurrencies()` | Currencies of the region and preferred languages | `['INR', 'USD']` |
 | `getCalendar()` | Calendar | `'gregorian'`, `'buddhist'` |
 | `getNumberFormatSettings()` | Separators | `{ decimalSeparator: '.', groupingSeparator: ',' }` |
@@ -83,7 +83,7 @@ All getters are synchronous.
 | `getFirstDayOfWeek()` | Follows the user's first-day preference | `'monday'` |
 | `getTimeZone()` | IANA time zone | `'Asia/Kolkata'` |
 | `getTextDirection()` | Direction the app's UI is laid out in | `'ltr'` |
-| `uses24HourClock()` | Follows the user's 24-hour switch | `true` |
+| `uses24HourClock()` | Follows the user's 24-hour switch, or the first language when the switch follows the locale | `true` |
 | `usesAutoDateAndTime()` | Android only, `undefined` on iOS | `true` |
 | `usesAutoTimeZone()` | Android only, `undefined` on iOS | `true` |
 | `findBestLanguageTag(tags)` | First of your tags that matches the user's languages, in the user's order | `{ languageTag: 'hi', isRTL: false }` |
@@ -117,7 +117,7 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 | | iOS | Android |
 |---|---|---|
 | Getters | ✅ tested on iOS 26.5 | ✅ tested on API 30, 35 and 37 |
-| 24-hour, temperature, first weekday preferences | ✅ (Settings > Language & Region) | ✅ (24-hour switch; `-u-mu-`, `-u-fw-` regional preferences) |
+| 24-hour, temperature, first weekday preferences | ✅ (Settings > Language & Region) | ✅ (24-hour switch; `-u-mu-`, `-u-fw-`, `-u-ms-` regional preferences) |
 | `usesAutoDateAndTime`, `usesAutoTimeZone` | `undefined` | ✅ |
 | `openAppLanguageSettings` | Opens the app's Settings page | ✅ (rejects before Android 13) |
 | `setAppLanguage`, `getAppLanguage` | Rejects, `undefined` | ✅ Android 13+, live. Rejects before 13 |
@@ -183,7 +183,9 @@ Where the behavior differs:
 | Android, app without native resources for the user's first language | `getCountry()`, separators and units follow the user's first language, like `getLocales()` | `getCountry()`, separators and temperature unit follow the language Android matched to the app's resources. `getLocales()` and currencies keep the user's order |
 | `getLocales()` when the OS reports none | One entry, `en` with the device region | Can be empty on iOS |
 | `getCalendar()` on Android | The region's calendar or the user's choice, for example `'buddhist'` | Always `'gregorian'` |
-| `usesMetricSystem()` on Android | ICU's data for the region (also `-u-rg-`), and `getMeasurementSystem()` tells `'uk'` apart | A list of three regions |
+| `usesMetricSystem()` on Android | ICU's data for the region (also `-u-rg-`), or the `-u-ms-` preference, and `getMeasurementSystem()` tells `'uk'` apart | A list of three regions |
+| `uses24HourClock()` on Android when the 24-hour switch follows the locale | The user's first language | The language Android matched to the app's resources |
+| `getCountry()` on Android when the first language has no region (for example after `setAppLanguage('de')`) | The region of the next language that has one | `'US'` |
 | `usesAutoDateAndTime()`, `usesAutoTimeZone()` when the setting does not exist | `undefined` | `false` |
 | `openAppLanguageSettings()` on iOS | Opens the app's Settings page | Rejects |
 | `openAppLanguageSettings()` on Android with no Activity | Opens from the app context, or rejects | Resolves without opening anything |
