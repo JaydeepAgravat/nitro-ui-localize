@@ -7,6 +7,16 @@ description: Where to find what changed in each version.
 - [GitHub releases](https://github.com/JaydeepAgravat/nitro-ui-localize/releases)
 - [npm](https://www.npmjs.com/package/nitro-ui-localize): `latest` is the current release, `next` a release candidate.
 
+## 0.3.2
+
+Three Android fixes. No API change, iOS unchanged:
+
+- `uses24HourClock()` follows the user's first language when the 24-hour switch follows the locale.
+- A first language without a region, for example after `setAppLanguage('de')`, gets the device region. Units and the first weekday follow it.
+- `getMeasurementSystem()` reads the `-u-ms-` preference.
+
+See the CHANGELOG for details.
+
 ## 0.3.1
 
 The npm page links to these docs. No code changes.

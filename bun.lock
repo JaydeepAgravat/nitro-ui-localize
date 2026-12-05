@@ -15,7 +15,7 @@
     },
     "package": {
       "name": "nitro-ui-localize",
-      "version": "0.0.0",
+      "version": "0.3.2",
       "peerDependencies": {
         "nitro-core": ">=1.0.0-alpha.0 <2.0.0",
       },

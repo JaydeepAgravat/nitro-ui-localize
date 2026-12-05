@@ -5,7 +5,7 @@ description: What works where, and what has been tested.
 
 | | iOS | Android |
 |---|---|---|
-| Getters | Tested on iOS 26.5 (simulator) | Tested on Android 11, 15 and 17 (emulators) |
+| Getters | Tested on iOS 26.5 (iPhone and iPad simulators) | Tested on Android 10, 11, 15 and 17 (emulators) |
 | 24-hour, temperature, first weekday preferences | Settings > General > Language & Region | 24-hour switch; `-u-mu-`, `-u-fw-`, `-u-ms-` regional preferences |
 | `usesAutoDateAndTime`, `usesAutoTimeZone` | `undefined` | Yes |
 | `openAppLanguageSettings` | Opens the app's Settings page | Android 13+, rejects before |
@@ -14,12 +14,13 @@ description: What works where, and what has been tested.
 
 Minimum iOS 16, Android 8.
 
-Not yet tested: physical devices, the language order on Android 8 to 12 (the per-app tests need Android 13), iOS 16 to 18, Android 8 to 10, 12 to 14 and 16.
+Not yet tested: physical devices, the language order on Android 8 to 12 (the per-app tests need Android 13), iOS 16 to 18, Android 8, 9, 12 to 14 and 16.
 
 ## Tested versions
 
 | nitro-ui-localize | NitroUI | nitro-core | iOS (simulator) | Android (emulator) | Date |
 |---|---|---|---|---|---|
+| 0.3.2 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 (iPhone, iPad) | 10, 11, 15 (phone, tablet), 17 | 2026-12-05 |
 | 0.3.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-04 |
 | 0.2.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-03 |
 | 0.1.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 15, 17 | 2026-12-02 |

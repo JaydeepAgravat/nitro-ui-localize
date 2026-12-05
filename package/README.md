@@ -8,7 +8,7 @@ The user's languages, region, currencies, time zone, 12/24h clock, units and fir
 
 Function names follow [`react-native-localize`](https://github.com/zoontek/react-native-localize), so an i18next or Lingui setup moves over by changing the import.
 
-> **Status: 0.x.** Tested on NitroUI 0.3.0 with an iOS 26.5 simulator and Android 11, 15 and 17 emulators. Not yet on physical devices.
+> **Status: 0.x.** Tested on NitroUI 0.3.0 with iOS 26.5 simulators (iPhone, iPad) and Android 10, 11, 15 and 17 emulators. Not yet on physical devices.
 
 ## Install
 
@@ -116,19 +116,20 @@ NitroUI's Hermes build ships `Intl`, and you should keep using it to **format** 
 
 | | iOS | Android |
 |---|---|---|
-| Getters | ✅ tested on iOS 26.5 | ✅ tested on API 30, 35 and 37 |
+| Getters | ✅ tested on iOS 26.5 (iPhone, iPad) | ✅ tested on API 29, 30, 35 and 37 |
 | 24-hour, temperature, first weekday preferences | ✅ (Settings > Language & Region) | ✅ (24-hour switch; `-u-mu-`, `-u-fw-`, `-u-ms-` regional preferences) |
 | `usesAutoDateAndTime`, `usesAutoTimeZone` | `undefined` | ✅ |
 | `openAppLanguageSettings` | Opens the app's Settings page | ✅ (rejects before Android 13) |
 | `setAppLanguage`, `getAppLanguage` | Rejects, `undefined` | ✅ Android 13+, live. Rejects before 13 |
 | Change listener | ✅ checked by hand on the simulator: Settings > Temperature changed while the app ran. Changing the language restarts an iOS app | ✅ time zone, 24h, per-app language, tested automatically |
 
-Minimum iOS 16, Android 8. Not yet tested: physical devices, the language order on Android 8 to 12 (the per-app tests need Android 13), iOS 16 to 18, Android 8 to 10, 12 to 14 and 16.
+Minimum iOS 16, Android 8. Not yet tested: physical devices, the language order on Android 8 to 12 (the per-app tests need Android 13), iOS 16 to 18, Android 8, 9, 12 to 14 and 16.
 
 ### Tested versions
 
 | nitro-ui-localize | NitroUI | nitro-core | iOS (simulator) | Android (emulator) | Date |
 |---|---|---|---|---|---|
+| 0.3.2 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 (iPhone, iPad) | 10, 11, 15 (phone, tablet), 17 | 2026-12-05 |
 | 0.3.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-04 |
 | 0.2.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 11, 15, 17 | 2026-12-03 |
 | 0.1.0 | 0.3.0 | 1.0.0-alpha.nightly.137 | 26.5 | 15, 17 | 2026-12-02 |

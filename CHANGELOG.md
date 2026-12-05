@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 (2026-12-05)
+
+Android fixes. No API change. iOS is unchanged.
+
+- Fix: `uses24HourClock()` now follows the user's first language when the 24-hour setting is "use locale default". Before, it followed the language Android matched to the app's packaged resources: a user with Welsh, then English (US) got `false`. 0.3.0 fixed this for the other getters and missed this one. With the switch set to 12 or 24 hours nothing changes.
+- Fix: when the first language has no region, for example after `setAppLanguage('de')`, `getCountry()` returns the region of the next language that has one. Before, it returned `'US'` on every device and `getLocales()[0]` was `de-US`. `getTemperatureUnit()`, `getMeasurementSystem()` and `getFirstDayOfWeek()` now use that region too, as on iOS. Before, they used the language's home country (Germany for `de`).
+- Fix: `getMeasurementSystem()` and `usesMetricSystem()` follow a `-u-ms-` measurement preference in the first language (`metric`, `ussystem`, `uksystem`). Before, only the region counted.
+- Example app: a test for each fix. All four failed on 0.3.1 on an Android 15 emulator. Now 41 tests pass on Android 15 (phone and tablet), 17, 11 and 10; on 11 and 10 the 12 tests that need Android 13 log "skipped". 25 pass on iOS 26.5 iPhone and iPad simulators. First release tested on Android 10.
+- Not checked: whether Android's Settings page for the measurement system writes `-u-ms-`, and the Welsh clock by hand on Android 11.
+- The publish workflow is removed: releases are published by hand.
+
 ## 0.3.1 (2026-12-04)
 
 - The npm page now links to the docs site, https://jaydeepagravat.github.io/nitro-ui-localize/, and the README shows the logo. No code changes.
